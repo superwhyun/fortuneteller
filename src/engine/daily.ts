@@ -5,6 +5,8 @@ import type { Traced } from './trace';
 
 export interface Daily { date: Ymd; gz: number; god: TenGod; rel: BranchRel; hap: boolean; chung: boolean; score: number }
 export const REL_SCORE: Record<BranchRel, number> = { 육합: 2, 삼합: 1.5, 같음: 0.5, 보통: 0, 해: -0.5, 원진: -0.5, 형: -1, 충: -1.5 };
+/** 하루 전체는 십신도 함께 보므로 합의 몫을 조금 줄인다 */
+const DAY_REL: Record<BranchRel, number> = { ...REL_SCORE, 육합: 1.2, 삼합: 1 };
 const GOD_SCORE: Record<TenGod, number> = { 비견: 0, 겁재: -0.5, 식신: 1, 상관: 0, 편재: 0.5, 정재: 1, 편관: -0.5, 정관: 1, 편인: 0, 정인: 1 };
 
 export function computeDaily(s: Saju, date: Ymd): Traced<Daily> {
@@ -12,7 +14,7 @@ export function computeDaily(s: Saju, date: Ymd): Traced<Daily> {
   const me = stemOf(s.pillars.day), myB = branchOf(s.pillars.day);
   const god = tenGod(me, stemOf(gz)), rel = branchRel(myB, branchOf(gz));
   const hap = stemHap(me, stemOf(gz)), chung = stemChung(me, stemOf(gz));
-  const raw = 3 + GOD_SCORE[god] + REL_SCORE[rel] + (hap ? 0.5 : 0) - (chung ? 0.5 : 0);
+  const raw = 3 + GOD_SCORE[god] + DAY_REL[rel] + (hap ? 0.5 : 0) - (chung ? 0.5 : 0);
   const score = Math.min(5, Math.max(1, Math.round(raw)));
   return {
     result: { date, gz, god, rel, hap, chung, score },

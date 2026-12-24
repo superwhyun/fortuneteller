@@ -81,9 +81,9 @@ i.wood { background: var(--wood); } i.fire { background: var(--fire); } i.earth 
 .spreads .on { background: var(--ink); border-color: var(--ink); color: #fff; } .spreads .on span, .spreads .on small { color: #e6dccb; } .spreads label:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
 .layout { display: grid; gap: 12px 10px; justify-content: center; align-items: start; } .layout.c1 { grid-template-columns: minmax(0, 190px); } .layout.c3 { grid-template-columns: repeat(3, minmax(0, 150px)); } .layout.c4 { grid-template-columns: repeat(4, minmax(0, 130px)); }
 .layout figure { margin: 0; text-align: center; min-width: 0; } .layout figcaption { color: var(--sub); font-size: .84rem; line-height: 1.35; min-height: 1.35em; margin-bottom: 4px; } .layout figcaption b { color: var(--red); }
-.layout.celtic figcaption { font-size: .78rem; height: 2.7em; display: flex; flex-wrap: wrap; gap: 0 4px; align-items: end; align-content: end; justify-content: center; word-break: keep-all; }
+.layout.sp-celtic figcaption { font-size: .78rem; height: 2.7em; display: flex; flex-wrap: wrap; gap: 0 4px; align-items: end; align-content: end; justify-content: center; word-break: keep-all; }
 /* 켈틱 크로스의 2번은 1번 위에 가로로 놓는다 */
-.layout.celtic figure:nth-child(2) { display: flex; flex-direction: column-reverse; padding-top: calc(.78rem * 2.7 + 4px); pointer-events: none; } .layout.celtic figure:nth-child(2) svg { rotate: 90deg; scale: .62; filter: drop-shadow(0 1px 3px #0006); } .layout.celtic figure:nth-child(2) figcaption { align-items: start; align-content: start; margin: 2px 0 0; }
+.layout.sp-celtic figure:nth-child(2) { display: flex; flex-direction: column-reverse; padding-top: calc(.78rem * 2.7 + 4px); pointer-events: none; } .layout.sp-celtic figure:nth-child(2) svg { rotate: 90deg; scale: .62; filter: drop-shadow(0 1px 3px #0006); } .layout.sp-celtic figure:nth-child(2) figcaption { align-items: start; align-content: start; margin: 2px 0 0; }
 .deck { display: grid; width: 100%; box-sizing: border-box; grid-template-columns: repeat(13, minmax(0, 1fr)); row-gap: 8px; margin: 6px 0 16px; padding: 10px 14px 0 0; }
 .deck button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; position: relative; height: 62px; min-width: 0; -webkit-tap-highlight-color: transparent; }
 .deck span { position: absolute; inset: 0 -14px 0 0; display: grid; place-items: center; border-radius: 6px; border: 1px solid #f0dfb8; background: repeating-linear-gradient(45deg, #ffffff14 0 3px, transparent 3px 8px), var(--blue); box-shadow: -1px 1px 3px #0004; color: #fff; font: 700 1.2rem var(--serif); transition: transform .15s, background .15s; }
@@ -92,6 +92,20 @@ i.wood { background: var(--wood); } i.fire { background: var(--fire); } i.earth 
 .tarot { color: var(--ink); } .tarot .paper { fill: var(--paper); stroke: #b9a783; } .tarot .frame { fill: none; stroke: currentColor; } .tarot text { fill: currentColor; font: 700 11px var(--serif); } .tarot .rank { font-size: 14px; }
 .tarot.major { color: #7a231d; } .tarot.wand { color: #0c6b56; } .tarot.cup { color: var(--blue); } .tarot.coin { color: #7d5606; }
 .hexagram { fill: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 12px; } .hexagram .mv { fill: var(--red); } .spread figure p { font: 700 1.1rem var(--serif); margin-top: 6px; }
+
+/* 풀이 */
+.big-line { font: 700 1.16rem/1.5 var(--serif); }
+.brief { margin: 0; display: grid; gap: 10px; width: 100%; } .brief div { display: grid; grid-template-columns: 78px 1fr; gap: 10px; } .brief dt { font-weight: 700; color: var(--red); } .brief dd { margin: 0; }
+.topics { display: grid; } .topic { border-top: 1px solid var(--line); } .topic:last-child { border-bottom: 1px solid var(--line); }
+.topic > summary, .more > summary, .why > summary { list-style: none; cursor: pointer; } summary::-webkit-details-marker { display: none; }
+.topic > summary { position: relative; display: grid; gap: 2px; padding: 12px 28px 12px 0; } .topic > summary::before { position: absolute; right: 4px; top: 12px; margin: 0; color: var(--sub); font-size: 1.1rem; }
+.topic > summary strong { line-height: 1.5; } .th { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: .88rem; color: var(--sub); } .th em { font-style: normal; font-weight: 700; color: var(--red); }
+.topic.now { background: linear-gradient(90deg, #fbe9b7aa, transparent); }
+.tb { display: grid; gap: 8px; padding: 0 0 16px; } .tb b { margin-right: 2px; }
+.care, .todo { border-left: 3px solid var(--c); padding-left: 10px; width: 100%; } .care { --c: var(--red); } .todo { --c: var(--blue); } .care b { color: var(--red); } .todo b { color: var(--blue); }
+.level { font: 700 .78rem/1.6 'Noto Sans KR', system-ui, sans-serif; padding: 0 8px; border-radius: 10px; border: 1px solid currentColor; white-space: nowrap; } .level.l1 { color: var(--red); } .level.l2 { color: var(--sub); } .level.l3 { color: #0c6b56; }
+.why { width: 100%; text-align: left; } .why > summary, .more > summary { min-height: 44px; display: flex; align-items: center; color: var(--blue); font-size: .9rem; } .why > div { display: grid; gap: 4px; font-size: .88rem; color: var(--sub); background: var(--bg); border-radius: 8px; padding: 10px 12px; }
+.more[open] { display: grid; gap: 12px; } .months small { margin-right: auto; } .months li > div > .lv:nth-child(2) { margin-right: auto; } .field.wide { width: 100%; text-align: left; }
 
 /* AI */
 .ai { border-style: dashed; } .ai .hint { overflow-wrap: anywhere; } .ai .hint a { color: var(--blue); } .aikey { display: grid; gap: 12px; border: 0; border-top: 1px dashed var(--line); margin: 0; padding: 14px 0 0; min-width: 0; } .aikey legend { float: left; padding: 0; } .model { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; } .ai pre { white-space: pre-wrap; font: inherit; font-size: .86rem; background: var(--bg); padding: 12px; border-radius: 8px; margin: 6px 0 0; } .answer { white-space: pre-wrap; border-left: 3px solid var(--red); padding-left: 14px; } .thinking { color: var(--sub); }

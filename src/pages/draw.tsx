@@ -2,13 +2,15 @@ import { useRef, useState } from 'react';
 import { AiPanel } from '../ai/AiPanel';
 import { HexagramArt, TarotArt } from '../components/art';
 import { Reading } from '../components/Reading';
-import { Card, ShareButton } from '../components/ui';
-import { hexName, ICHING, LINE_TEXT } from '../content/iching';
+import { Card, Segmented, ShareButton } from '../components/ui';
+import { GO_WORD, hexName, ICHING, LINE_TEXT, TURN } from '../content/iching';
 import { cardName, TAROT } from '../content/tarot';
+import { TAROT_TOPICS, type TarotTopic } from '../content/tarotTopics';
 import { castIching, type Cast } from '../engine/iching';
 import { DECK_SIZE, fillPicks, readPicks, shuffleDeck, SPREADS, type DrawnCard, type Spread } from '../engine/tarot';
 import type { Traced } from '../engine/trace';
 import { ICHING_FLOW, tarotFlow } from '../flow/defs';
+import { cardText, sumUp, topicText } from '../reading/tarot';
 
 /** 뒤집힌 78장. 화살표 키로 옮겨 다니고 누르면 고르거나 되돌린다. */
 function Deck({ picks, max, onPick }: { picks: number[]; max: number; onPick: (i: number) => void }) {
@@ -38,11 +40,14 @@ export function TarotPage() {
   const [deck, setDeck] = useState(() => shuffleDeck());
   const [picks, setPicks] = useState<number[]>([]);
   const [r, setR] = useState<Traced<DrawnCard[]> | null>(null);
+  const [topic, setTopic] = useState<TarotTopic>('all');
+  const pickTopic = <Segmented label="궁금한 주제" value={topic} options={TAROT_TOPICS.map(([k, n]) => [k, n])} onChange={setTopic} />;
   const max = spread.places.length, left = max - picks.length;
   const again = () => { setDeck(shuffleDeck()); setPicks([]); setR(null); };
   const toggle = (i: number) => setPicks((v) => (v.includes(i) ? v.filter((x) => x !== i) : v.length < max ? [...v, i] : v));
   if (!r) return (
     <section className="card center pickcard">
+      <div className="field wide"><span>궁금한 주제</span>{pickTopic}</div>
       <div className="spreads" role="radiogroup" aria-label="카드 놓는 방법">
         {SPREADS.map((s) => <label key={s.id} className={s === spread ? 'on' : ''}><input type="radio" name="spread" checked={s === spread} onChange={() => { setSpread(s); setPicks((p) => p.slice(0, s.places.length)); }} /><b>{s.name} <small>{s.places.length}장</small></b><span>{s.use}</span></label>)}
       </div>
@@ -54,14 +59,16 @@ export function TarotPage() {
     </section>
   );
   const cards = r.result.map((d, i) => ({ ...d, card: TAROT[d.id], ...spread.places[i], no: i + 1 }));
-  const text = (c: (typeof cards)[number]) => (c.reversed ? c.card.down : c.card.up);
+  const text = (c: (typeof cards)[number]) => [topicText(c, topic), cardText(c)].filter(Boolean).join(' ');
+  const sum = sumUp(r.result, spread, topic), topicName = TAROT_TOPICS.find(([k]) => k === topic)![1];
   return (
     <Reading flow={tarotFlow(spread.places)} trace={r.trace} onReset={again} resetLabel="다시 뽑기">
-      <div className={`layout c${spread.cols} ${spread.id}`}>{cards.map((c) => <figure key={c.id} style={{ gridColumn: c.at[0], gridRow: c.at[1] }}><figcaption>{max > 1 && <b>{c.no}</b>} {c.name}</figcaption><TarotArt card={c.card} reversed={c.reversed} /></figure>)}</div>
-      {cards.map((c) => <Card key={c.id} title={<>{max > 1 && `${c.no}. `}{c.name} <small>{c.ask}</small></>}><p className="lead">{c.card.name} {c.reversed ? '역방향' : '정방향'} · {c.card.keyword}</p><p>{text(c)}</p></Card>)}
+      <div className={`layout c${spread.cols} sp-${spread.id}`}>{cards.map((c) => <figure key={c.id} style={{ gridColumn: c.at[0], gridRow: c.at[1] }}><figcaption>{max > 1 && <b>{c.no}</b>} {c.name}</figcaption><TarotArt card={c.card} reversed={c.reversed} /></figure>)}</div>
+      <Card title="카드가 말하는 결론">{pickTopic}<p className="big-line">{sum.head}</p>{sum.body.map((b) => <p key={b}>{b}</p>)}<p className="todo"><b>해 볼 일</b> {sum.todo}</p></Card>
+      {cards.map((c) => <Card key={c.id} title={<>{max > 1 && `${c.no}. `}{c.name} <small>{c.ask}</small></>}><p className="lead">{c.card.name} {c.reversed ? '역방향' : '정방향'} · {c.card.keyword}</p>{topic !== 'all' && <p><b>{topicText(c, topic)}</b></p>}<p>{cardText(c)}</p></Card>)}
       {spread.id === 'choice' && <p className="hint center">AI에게 물어볼 때 A와 B가 무엇인지 적으면 더 알맞은 풀이를 받습니다.</p>}
-      <AiPanel topic={`타로 ${spread.name}`} facts={cards.map((c) => `${c.no}. ${c.name}(${c.ask}): ${c.card.name} ${c.reversed ? '역방향' : '정방향'} (${c.card.keyword}) - ${text(c)}`)} />
-      <ShareButton text={`타로 ${spread.name}\n\n${cards.map((c) => `${c.name}: ${c.card.name}${c.reversed ? ' (역방향)' : ''}\n${text(c)}`).join('\n\n')}`} />
+      <AiPanel topic={`타로 ${spread.name}, 주제 ${topicName}`} facts={[`전체 결론: ${sum.head} ${sum.body.join(' ')}`, ...cards.map((c) => `${c.no}. ${c.name}(${c.ask}): ${c.card.name} ${c.reversed ? '역방향' : '정방향'} (${c.card.keyword}) - ${text(c)}`)]} />
+      <ShareButton text={`타로 ${spread.name} (${topicName})\n${sum.head}\n\n${cards.map((c) => `${c.name}: ${c.card.name}${c.reversed ? ' (역방향)' : ''}\n${text(c)}`).join('\n\n')}`} />
     </Reading>
   );
 }
@@ -70,14 +77,16 @@ export function IchingPage() {
   const [r, setR] = useState<Traced<Cast> | null>(null);
   if (!r) return <Card className="center"><p>묻고 싶은 일을 하나만 또렷이 떠올려 주세요.<br />같은 물음은 하루에 한 번이면 충분합니다.</p><button type="button" className="primary big" onClick={() => setR(castIching(hexName))}>동전 던지기</button></Card>;
   const c = r.result, a = ICHING[c.no - 1], b = c.changedNo ? ICHING[c.changedNo - 1] : null;
+  const turn = b && TURN[b.go > a.go ? 'up' : b.go < a.go ? 'down' : 'same'];
   return (
     <Reading flow={ICHING_FLOW} trace={r.trace} onReset={() => setR(null)} resetLabel="다시 던지기">
       <div className={`spread ${b ? 'n2' : 'n1'}`}><figure><figcaption>지금</figcaption><HexagramArt lines={c.lines} moving={c.moving} label={`${a.name}괘`} /><p>{hexName(c.no)}</p></figure>{b && <figure><figcaption>나아갈 쪽</figcaption><HexagramArt lines={c.changedLines} label={`${b.name}괘`} /><p>{hexName(b.no)}</p></figure>}</div>
+      <Card title="물음에 대한 답" className="center"><p className="big-line">{GO_WORD[a.go]}</p><p>{a.answer}</p><p className="todo left"><b>해 볼 일</b> {a.todo}</p>{turn && <p className="left"><b>앞으로</b> {turn}</p>}</Card>
       <Card title={<>{hexName(a.no)} <small>{a.meaning}</small></>}><p>{a.text}</p></Card>
       {c.moving.length > 0 && <Card title="움직이는 줄"><ul className="plain">{c.moving.map((m) => <li key={m}><b>{m}번째 줄</b> {LINE_TEXT[m - 1]}</li>)}</ul></Card>}
       {b && <Card title={<>바뀐 괘 {hexName(b.no)} <small>{b.meaning}</small></>}><p>{b.text}</p></Card>}
-      <AiPanel topic="주역점" facts={[`본괘: ${hexName(a.no)} ${a.meaning} - ${a.text}`, `변효: ${c.moving.length ? c.moving.join(', ') + '번째 줄' : '없음'}`, ...(b ? [`지괘: ${hexName(b.no)} ${b.meaning} - ${b.text}`] : [])]} />
-      <ShareButton text={`${hexName(a.no)} ${a.meaning}\n${a.text}${b ? `\n\n바뀐 괘 ${hexName(b.no)} ${b.meaning}\n${b.text}` : ''}`} />
+      <AiPanel topic="주역점" facts={[`답: ${GO_WORD[a.go]}. ${a.answer} ${a.todo}${turn ? ` ${turn}` : ''}`, `본괘: ${hexName(a.no)} ${a.meaning} - ${a.text}`, `변효: ${c.moving.length ? c.moving.join(', ') + '번째 줄' : '없음'}`, ...(b ? [`지괘: ${hexName(b.no)} ${b.meaning} - ${b.text}`] : [])]} />
+      <ShareButton text={`${GO_WORD[a.go]}\n${a.answer}\n\n${hexName(a.no)} ${a.meaning}\n${a.text}${b ? `\n\n바뀐 괘 ${hexName(b.no)} ${b.meaning}\n${b.text}` : ''}`} />
     </Reading>
   );
 }
