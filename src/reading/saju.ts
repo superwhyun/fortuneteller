@@ -2,6 +2,7 @@ import * as C from '../content/reading';
 import { DAY_MASTER, ELEMENT_TEXT } from '../content/saju';
 import { ELEMENTS, ELEMENT_NAME, gzFull, josa, stemOf, STEMS, yearGz, type BranchRel } from '../engine/ganji';
 import { analyze, fitOf, goodElements, yearMonths, type Fit, type Group, type Insight, type LuckFit, type MonthFit, type StageKey } from '../engine/insight';
+import { BODY_SOURCE, GROUP_SOURCE, STAGE_SOURCE, STEM_SOURCE } from '../content/source';
 import type { Saju } from '../engine/saju';
 import { LEVEL_WORD, type Topic } from './types';
 
@@ -32,6 +33,7 @@ function person(s: Saju, x: Insight): Topic {
     body: [p.body, C.OUTSIDE[x.monthGroup], C.POWER[s.strong ? 'strong' : 'weak'], `강점: ${p.plus}`, `약점: ${p.minus}`],
     why: [
       `태어난 날의 글자가 ${STEMS[me]}입니다. 옛사람들은 이 글자를 '${DAY_MASTER[me].title}'에 빗대었습니다.`,
+      STEM_SOURCE[me],
       `밖에서의 모습은 태어난 달의 글자(${s.gods.month!.branch}: ${GROUP_MEAN[x.monthGroup]})로 보았습니다.`,
       `나를 돕는 기운이 ${Math.round(s.support * 100)}%라 기운이 ${s.strong ? '강한' : '여린'} 편으로 보았습니다.`,
     ],
@@ -52,23 +54,23 @@ function topics(s: Saju, x: Insight, age: number): Topic[] {
   return [
     {
       key: 'love', title: '연애와 결혼', head: love.head, body: [...(age < 20 ? ['아직 어리니 앞으로의 성향으로 봐 주세요.'] : []), love.body, C.PERSON[me].love, `끌리는 짝: ${C.PARTNER[x.partnerGod]}`, C.PARTNER_LINK[link]], care: love.care, todo: love.todo,
-      why: [n(x.star, '배우자를'), '전통 명리에서는 남성은 재성, 여성은 관성을 배우자의 글자로 봅니다.', `짝의 모습은 태어난 날의 아래 글자(${x.partnerGod})로 보았습니다.`, ...(link === '없음' ? [] : [`그 글자가 옆 기둥과 ${link === '충' ? '부딪칩니다(충)' : '짝을 이룹니다(합)'}.`]), pow],
+      why: [n(x.star, '배우자를'), STAGE_SOURCE.middle, '전통 명리에서는 남성은 재성, 여성은 관성을 배우자의 글자로 봅니다.', `짝의 모습은 태어난 날의 아래 글자(${x.partnerGod})로 보았습니다.`, ...(link === '없음' ? [] : [`그 글자가 옆 기둥과 ${link === '충' ? '부딪칩니다(충)' : '짝을 이룹니다(합)'}.`]), pow],
     },
     {
       key: 'money', title: '재물', head: money.head, body: [money.body, C.MONEY_KIND[x.wealth], ...(a.식상 !== 'none' && a.재성 !== 'none' ? [C.MONEY_SKILL] : []), ...(a.비겁 === 'many' ? [C.MONEY_PEOPLE] : [])].filter(Boolean), care: money.care, todo: money.todo,
-      why: [n('재성', '재물을'), pow, ...(a.식상 !== 'none' && a.재성 !== 'none' ? ['재능을 뜻하는 글자(식상)가 재물 글자로 이어집니다.'] : []), ...(a.비겁 === 'many' ? [`재물을 나눠 갖는 글자(비겁)도 ${x.count.비겁}개로 많습니다.`] : [])],
+      why: [n('재성', '재물을'), pow, GROUP_SOURCE.재성, ...(a.식상 !== 'none' && a.재성 !== 'none' ? ['재능을 뜻하는 글자(식상)가 재물 글자로 이어집니다.'] : []), ...(a.비겁 === 'many' ? [`재물을 나눠 갖는 글자(비겁)도 ${x.count.비겁}개로 많습니다.`] : [])],
     },
     {
       key: 'work', title: '일과 직업', head: work.head, body: [work.body, C.WORK_RULE[a.관성]], care: work.care, todo: work.todo,
-      why: [`태어난 달에 무게를 두어 보면 ${josa(GROUP_MEAN[x.main], '을/를')} 뜻하는 글자(${x.main})가 가장 셉니다.`, n('관성', '직장과 책임을'), pow],
+      why: [`태어난 달에 무게를 두어 보면 ${josa(GROUP_MEAN[x.main], '을/를')} 뜻하는 글자(${x.main})가 가장 셉니다.`, n('관성', '직장과 책임을'), pow, GROUP_SOURCE[x.main]],
     },
     {
       key: 'people', title: '인간관계', head: people.head, body: [people.body, C.PERSON[me].talk, C.PEOPLE_HELP[a.인성]], care: people.care, todo: people.todo,
-      why: [`나를 뺀 ${x.total}글자 가운데 친구와 동료를 뜻하는 글자(비겁)는 ${x.count.비겁}개, 표현을 뜻하는 글자(식상)는 ${x.count.식상}개, 돕는 사람을 뜻하는 글자(인성)는 ${x.count.인성}개입니다.`],
+      why: [`나를 뺀 ${x.total}글자 가운데 친구와 동료를 뜻하는 글자(비겁)는 ${x.count.비겁}개, 표현을 뜻하는 글자(식상)는 ${x.count.식상}개, 돕는 사람을 뜻하는 글자(인성)는 ${x.count.인성}개입니다.`, GROUP_SOURCE.비겁],
     },
     {
       key: 'health', title: '건강 습관', head: health.head, body: [health.body, ...(most && none ? [C.HEALTH_NONE[none].body] : []), `균형을 돕는 습관: ${ELEMENT_TEXT[s.helpful].how}`, '사주로 병을 알 수는 없습니다. 불편한 곳이 있으면 병원에서 확인하세요.'], care: health.care, todo: health.todo,
-      why: [most ? `다섯 기운 가운데 ${josa(ELEMENT_NAME[most], '이/가')} ${max}개로 가장 많습니다.` : none ? `다섯 기운 가운데 ${josa(ELEMENT_NAME[none], '이/가')} 없습니다.` : '다섯 기운이 모두 들어 있고 크게 치우치지 않았습니다.', `균형에 도움이 되는 기운은 ${ELEMENT_NAME[s.helpful]}입니다.`],
+      why: [most ? `다섯 기운 가운데 ${josa(ELEMENT_NAME[most], '이/가')} ${max}개로 가장 많습니다.` : none ? `다섯 기운 가운데 ${josa(ELEMENT_NAME[none], '이/가')} 없습니다.` : '다섯 기운이 모두 들어 있고 크게 치우치지 않았습니다.', `균형에 도움이 되는 기운은 ${ELEMENT_NAME[s.helpful]}입니다.`, BODY_SOURCE],
     },
   ];
 }
@@ -83,7 +85,7 @@ function stages(x: Insight, age: number): StageReading[] {
       key: t.key, name: C.STAGE_NAME[t.key], ages: t.key === 'early' ? '20세 전' : t.key === 'late' ? '60세 뒤' : `${t.from}~${t.to}세`, level: t.level, now: age >= t.from && (age <= t.to || t.key === 'late'),
       head: main ? `${main.head}.` : ['힘을 아끼며 단순하게 지내는 편이 좋습니다.', '큰 기복 없이 지내는 말년입니다.', '뒤로 갈수록 편안해지는 말년입니다.'][level],
       body: [...(main ? [main.body] : [C.STAGE_NO_HOUR]), C.STAGE_LEVEL[t.key][level], ...link],
-      why: `${t.group ? `${({ year: '태어난 해', month: '태어난 달', day: '태어난 날', hour: '태어난 시간' })[t.pillar]}의 아래 글자가 ${josa(GROUP_MEAN[t.group], '을/를')} 뜻합니다(${t.group}). ` : ''}${luckList ? `겹치는 10년 대운은 ${luckList}입니다.` : '겹치는 대운이 없어 보통으로 보았습니다.'}`,
+      why: `${STAGE_SOURCE[t.key]} ${t.group ? `${({ year: '태어난 해', month: '태어난 달', day: '태어난 날', hour: '태어난 시간' })[t.pillar]}의 아래 글자가 ${josa(GROUP_MEAN[t.group], '을/를')} 뜻합니다(${t.group}). ` : ''}${luckList ? `겹치는 10년 대운은 ${luckList}입니다.` : '겹치는 대운이 없어 보통으로 보았습니다.'}`,
     };
   });
 }

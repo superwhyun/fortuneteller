@@ -7,7 +7,8 @@ export interface Daily { date: Ymd; gz: number; god: TenGod; rel: BranchRel; hap
 export const REL_SCORE: Record<BranchRel, number> = { 육합: 2, 삼합: 1.5, 같음: 0.5, 보통: 0, 해: -0.5, 원진: -0.5, 형: -1, 충: -1.5 };
 /** 하루 전체는 십신도 함께 보므로 합의 몫을 조금 줄인다 */
 const DAY_REL: Record<BranchRel, number> = { ...REL_SCORE, 육합: 1.2, 삼합: 1 };
-const GOD_SCORE: Record<TenGod, number> = { 비견: 0, 겁재: -0.5, 식신: 1, 상관: 0, 편재: 0.5, 정재: 1, 편관: -0.5, 정관: 1, 편인: 0, 정인: 1 };
+/** 식신, 재성, 정관, 정인은 길한 별, 상관, 편관, 편인, 겁재는 흉한 별로 보는 자평진전의 구분을 따른다 */
+const GOD_SCORE: Record<TenGod, number> = { 비견: 0, 겁재: -0.5, 식신: 1, 상관: -0.5, 편재: 0.5, 정재: 1, 편관: -1, 정관: 1, 편인: -0.5, 정인: 1 };
 
 export function computeDaily(s: Saju, date: Ymd): Traced<Daily> {
   const gz = dayGz(date.year, date.month, date.day);
@@ -23,7 +24,7 @@ export function computeDaily(s: Saju, date: Ymd): Traced<Daily> {
       { id: 'today', lines: [`${fmt(date)}의 일진`, `60갑자의 차례로 ${gzFull(gz)}일`], out: `${gzFull(gz)}일` },
       { id: 'god', lines: [`${josa(STEMS[me], '이/가')} 오늘의 ${josa(STEMS[stemOf(gz)], '을/를')} 만나면 ${god}`, hap ? '두 글자가 합을 이룹니다' : chung ? '두 글자가 부딪칩니다' : '합이나 충은 없습니다'], out: god },
       { id: 'rel', lines: [`${josa(BRANCHES[myB], '과/와')} ${BRANCHES[branchOf(gz)]}: ${rel}`, BRANCH_REL_DESC[rel]], out: rel },
-      { id: 'result', lines: [`천간은 ${god}${hap ? ', 서로 합' : chung ? ', 서로 충' : ''}`, `지지는 ${rel}`], out: `별 ${score}개` },
+      { id: 'result', lines: [`천간은 ${god}${hap ? ', 서로 합' : chung ? ', 서로 충' : ''}`, `지지는 ${rel}`], out: score <= 2 ? '조심할 날' : score === 3 ? '보통인 날' : '좋은 날' },
     ],
   };
 }

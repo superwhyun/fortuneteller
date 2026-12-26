@@ -8,6 +8,7 @@ import { BRANCHES_H, dayGz, gzHanja, gzName, gzOf, hourGz, monthGz, STEMS_H, ten
 import { computeSaju } from '../src/engine/saju';
 import { ALL_CODES, computeTojeong, iljinSu, taeseSu, wolgeonSu } from '../src/engine/tojeong';
 import { hexagramNo, castIching } from '../src/engine/iching';
+import { moonLongitude } from '../src/engine/moon';
 import { computeAnimal, computeSign, SIGNS } from '../src/engine/zodiac';
 import { fillPicks, readPicks, shuffleDeck, SPREADS } from '../src/engine/tarot';
 
@@ -127,6 +128,16 @@ describe('띠와 별자리', () => {
     expect(computeAnimal(birth({ year: 1990, month: 1, day: 26 }), today).result.animal).toBe(5); // 뱀
     expect(computeAnimal(birth({ year: 1990, month: 1, day: 27 }), today).result.animal).toBe(6); // 말
     expect(computeAnimal(birth({ year: 1990, month: 1, day: 30 }), today).result.notes).toHaveLength(1);
+  });
+  it('달의 위치', () => {
+    // Meeus, Astronomical Algorithms 예제 47.a: 1992-04-12 0시(역학시)의 겉보기 황경 133.167도
+    expect(moonLongitude(Date.UTC(1992, 3, 12) - 59000)).toBeCloseTo(133.167, 0);
+    // 음력 초하루에는 해와 달이 같은 쪽에, 보름에는 반대쪽에 있다(보름달은 15일에서 하루 반쯤 어긋날 수 있다)
+    for (let m = 1; m <= 12; m++) for (const [d, want] of [[1, 0], [15, 180]]) {
+      const { solar: x } = resolveDates(birth({ calendar: 'lunar', year: 2026, month: m, day: d })), t = Date.UTC(x.year, x.month - 1, x.day, 3), n = (t - Date.UTC(2026, 2, 20, 14, 46)) / 86400000;
+      const sun = n * 0.9856 + 1.915 * (Math.sin(((n + 76) * 0.9856 * Math.PI) / 180) - Math.sin((76 * 0.9856 * Math.PI) / 180)), gap = (((moonLongitude(t) - sun - want + 180) % 360) + 360) % 360 - 180;
+      expect(Math.abs(gap), `${m}월 ${d}일`).toBeLessThan(d === 1 ? 10 : 26);
+    }
   });
   it('별자리', () => {
     const s = (m: number, d: number) => SIGNS[computeSign(birth({ month: m, day: d }), today).result.sign];

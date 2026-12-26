@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ICHING, hexName } from '../src/content/iching';
 import { cardName, TAROT } from '../src/content/tarot';
-import { TOJEONG, tojeongMonths } from '../src/content/tojeong';
+import { TOJEONG } from '../src/content/tojeong';
 import { computeCompat } from '../src/engine/compat';
 import { computeDaily } from '../src/engine/daily';
 import type { Birth } from '../src/engine/birth';
 import { gzFull, josa } from '../src/engine/ganji';
-import { castIching } from '../src/engine/iching';
+import { castIching, hexagramNo } from '../src/engine/iching';
 import { computeSaju } from '../src/engine/saju';
 import { fillPicks, readPicks, shuffleDeck, SPREADS } from '../src/engine/tarot';
 import { ALL_CODES, computeTojeong } from '../src/engine/tojeong';
@@ -21,13 +21,27 @@ const birth = (o: Partial<Birth> = {}): Birth => ({ calendar: 'solar', leap: fal
 describe('풀이 문구', () => {
   it('토정비결 144괘', () => {
     expect(Object.keys(TOJEONG).map(Number)).toEqual(ALL_CODES);
-    for (const k of ['title', 'text', 'tip'] as const) uniq(ALL_CODES.map((c) => TOJEONG[c][k]));
-    for (const c of ALL_CODES) { const m = tojeongMonths(c); expect(m).toHaveLength(12); uniq(m.map((x) => x.text)); m.forEach((x) => expect(x.text).not.toContain('undefined')); }
+    for (const k of ['hanja', 'year'] as const) uniq(ALL_CODES.map((c) => TOJEONG[c][k]));
+    for (const c of ALL_CODES) {
+      const t = TOJEONG[c]; expect(t.hanja, `${c}`).toMatch(/^[\u3400-\u9fff\uf900-\ufaff]{4} [\u3400-\u9fff\uf900-\ufaff]{4}$/); expect(t.mean.length).toBeGreaterThan(5);
+      expect(t.months, `${c}`).toHaveLength(12); uniq(t.months.map((m) => m.text));
+      for (const m of t.months) { expect([1, 2, 3, 4, 5], `${c} ${m.month}`).toContain(m.level); expect(m.text.length, `${c} ${m.month}`).toBeGreaterThan(20); }
+    }
+  });
+  it('토정비결이 원문의 뜻과 맞는다(원문에서 확인한 괘)', () => {
+    expect(TOJEONG[131].hanja).toBe('老人對酌 醉睡昏昏');
+    expect(TOJEONG[131].months[2].text).toContain('뜻밖에 성공'); // 意外成功 名振遠近
+    expect(TOJEONG[131].months[3].text).toContain('서리'); // 春草逢霜 成長不完
+    expect(TOJEONG[131].months[11].text).toContain('귀인'); // 貴人在傍 財利大吉
+    expect(TOJEONG[131].months[11].level).toBe(5);
   });
   it('타로 78장과 주역 64괘', () => {
     expect(TAROT).toHaveLength(78); expect(TAROT.map((c) => c.id)).toEqual(TAROT.map((_, i) => i));
     uniq(TAROT.map((c) => c.name)); uniq(TAROT.map((c) => c.up)); uniq(TAROT.map((c) => c.down));
     expect(ICHING).toHaveLength(64); uniq(ICHING.map((h) => h.text)); uniq(ICHING.map((h) => h.hanja));
+    ICHING.forEach((h) => expect(h.lines, h.name).toHaveLength(h.no <= 2 ? 7 : 6));
+    // 효 이름의 음양(六, 九)이 괘의 모양과 같아야 경문이 제 괘에 놓인 것이다
+    for (let v = 0; v < 64; v++) { const lines = [0, 1, 2, 3, 4, 5].map((i) => (v >> i) % 2 === 1); ICHING[hexagramNo(lines) - 1].lines.slice(0, 6).forEach((l, i) => expect(l.hanja.slice(0, 2)).toContain(lines[i] ? '九' : '六')); }
   });
 });
 
@@ -62,8 +76,7 @@ describe('순서도와 계산 기록이 맞는다', () => {
       const s = computeSaju(b), o = (id: string) => s.trace.find((x) => x.id === id)!.out;
       expect([o('year'), o('month'), o('day')]).toEqual([`연주 ${gzFull(s.result.pillars.year)}`, `월주 ${gzFull(s.result.pillars.month)}`, `일주 ${gzFull(s.result.pillars.day)}`]);
       const c = computeCompat(s.result, computeSaju(list[0]).result, ['나', '상대']);
-      expect(c.result.total).toBeGreaterThanOrEqual(0); expect(c.result.total).toBeLessThanOrEqual(100);
-      expect(c.trace.at(-1)!.out).toBe(`${c.result.total}점`);
+      expect([0, 1, 2, 3]).toContain(c.result.grade); expect(c.trace.at(-1)!.out).toMatch(/^좋음 \d, 조심 \d$/);
     }
   });
 });

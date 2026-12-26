@@ -3,9 +3,9 @@ import { AiPanel } from '../ai/AiPanel';
 import { BirthFields, EMPTY, parseDraft } from '../components/BirthForm';
 import { Reading } from '../components/Reading';
 import { PillarTable } from '../components/SajuView';
-import { Topics } from '../components/Topics';
+import { Level, Topics } from '../components/Topics';
 import { Card, Segmented, ShareButton } from '../components/ui';
-import { compatHeadline, DAY_MASTER } from '../content/saju';
+import { COMPAT_HEAD, DAY_MASTER } from '../content/saju';
 import { KINDS, type Kind } from '../content/together';
 import { computeCompat, type Compat } from '../engine/compat';
 import { stemOf } from '../engine/ganji';
@@ -43,15 +43,15 @@ export function CompatPage({ draft, setDraft }: PageProps) {
   const c = r.c.result, x = readCompat(r.a, r.b, r.names, c, kind);
   return (
     <Reading flow={COMPAT_FLOW} trace={r.c.trace} onReset={() => setR(null)}>
-      <Card className="center"><p className="score">{c.total}<small>점</small></p><h2>{compatHeadline(c.total)}</h2><p className="lead">{r.names[0]} · {r.names[1]}</p>{pick}<p className="todo left"><b>해 볼 일</b> {x.next}</p></Card>
+      <Card className="center"><h2>{COMPAT_HEAD[c.grade]}</h2><p className="lead">{r.names[0]} · {r.names[1]}</p>{pick}<p className="todo left"><b>해 볼 일</b> {x.next}</p></Card>
       <Card title="둘 사이 들여다보기"><Topics list={x.topics} open="draw" /></Card>
-      <Card title="점수는 이렇게 나왔습니다">
-        <dl className="items">{c.items.map((i) => <div key={i.key}><dt>{i.label}<span>{i.score} / {i.max}</span></dt><dd><i><b style={{ width: `${(i.score / i.max) * 100}%` }} /></i><p>{i.why}.</p></dd></div>)}</dl>
+      <Card title="궁합의 근거">
+        <dl className="items">{c.items.map((i) => <div key={i.key}><dt>{i.label}<Level n={{ 좋음: 4, 보통: 3, 조심: 2 }[i.verdict]} /></dt><dd><p>{i.why}.</p></dd></div>)}</dl>
         <details className="more"><summary>두 사람의 사주 보기</summary>{([r.a, r.b] as const).map((s, i) => <div key={i}><h3>{r.names[i]}: {DAY_MASTER[stemOf(s.pillars.day)].title}</h3><PillarTable saju={s} compact /></div>)}</details>
-        <p className="hint">점수는 이 앱이 정한 비율로 매기며, 사이를 바꿔 골라도 같습니다. 좋은 관계는 점수보다 대화가 만듭니다.</p>
+        <p className="hint">태어난 날의 윗글자와 아랫글자, 띠의 합과 충, 다섯 기운의 보완을 보는 전통 방법입니다. 전통 궁합에는 점수가 없어 점수를 매기지 않습니다. 사이별 조언은 그 판정을 생활에 맞게 푼 글입니다.</p>
       </Card>
-      <AiPanel topic={`궁합(${KINDS.find(([k]) => k === kind)![1]})`} facts={[...sajuFacts(r.a).slice(0, 3).map((f) => `첫 번째 사람 ${f}`), ...sajuFacts(r.b).slice(0, 3).map((f) => `두 번째 사람 ${f}`), `일간 관계: ${c.stemRel}, 일지 관계: ${c.dayRel}, 띠 관계: ${c.animalRel}`, `점수: ${c.total}점 (${c.items.map((i) => `${i.label} ${i.score}/${i.max}`).join(', ')})`, ...readCompat(r.a, r.b, ['첫 번째 사람', '두 번째 사람'], c, kind).topics.map(topicFact)]} />
-      <ShareButton text={`우리 궁합 ${c.total}점, ${compatHeadline(c.total)}\n${x.topics.slice(0, 2).map((t) => `${t.title}: ${t.head}`).join('\n')}\n해 볼 일: ${x.next}`} />
+      <AiPanel topic={`궁합(${KINDS.find(([k]) => k === kind)![1]})`} facts={[...sajuFacts(r.a).slice(0, 3).map((f) => `첫 번째 사람 ${f}`), ...sajuFacts(r.b).slice(0, 3).map((f) => `두 번째 사람 ${f}`), `일간 관계: ${c.stemRel}, 일지 관계: ${c.dayRel}, 띠 관계: ${c.animalRel}`, `판정: ${COMPAT_HEAD[c.grade]} (${c.items.map((i) => `${i.label} ${i.verdict}`).join(', ')})`, ...readCompat(r.a, r.b, ['첫 번째 사람', '두 번째 사람'], c, kind).topics.map(topicFact)]} />
+      <ShareButton text={`우리 궁합: ${COMPAT_HEAD[c.grade]}\n${x.topics.slice(0, 2).map((t) => `${t.title}: ${t.head}`).join('\n')}\n해 볼 일: ${x.next}`} />
     </Reading>
   );
 }

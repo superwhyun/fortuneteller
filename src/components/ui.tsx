@@ -7,9 +7,9 @@ export async function copyText(t: string): Promise<boolean> {
   document.body.append(a); a.select();
   try { return document.execCommand('copy'); } catch { return false; } finally { a.remove(); if (back instanceof HTMLElement) back.focus({ preventScroll: true }); }
 }
-export function Stars({ n }: { n: number }) {
-  return <span className="stars" role="img" aria-label={`별 다섯 개 가운데 ${n}개`}>{'★'.repeat(n)}<i>{'★'.repeat(5 - n)}</i></span>;
-}
+/** 하루의 좋고 나쁨. 숫자 점수는 전통에 없으므로 말로만 보인다 */
+export const moodWord = (n: number) => (n <= 2 ? '조심할 날' : n === 3 ? '보통인 날' : '좋은 날');
+export const Mood = ({ n }: { n: number }) => <p className="mood"><span className={`level l${n <= 2 ? 1 : n === 3 ? 2 : 3}`}>{moodWord(n)}</span></p>;
 export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
     <div className="seg" role="radiogroup" aria-label={label}>

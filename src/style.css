@@ -67,11 +67,10 @@ input::placeholder, textarea::placeholder { color: #8d8172; } input:disabled { b
 .bars i { height: 14px; border-radius: 0 4px 4px 0; flex: none; max-width: 100%; } .bars dd span { margin-right: -28px; }
 i.wood { background: var(--wood); } i.fire { background: var(--fire); } i.earth { background: var(--earth); } i.metal { background: var(--metal); } i.water { background: var(--water); }
 .luck { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } .luck li { border: 1px solid var(--line); border-radius: 8px; padding: 8px 4px; text-align: center; display: grid; line-height: 1.45; align-content: start; } .luck b { font-family: var(--serif); } .luck span { font-size: .84rem; } .luck .now { border: 2px solid var(--red); background: var(--glow); } .luck em { font-style: normal; font-size: .78rem; font-weight: 700; color: var(--red); }
-.stars { color: #b97f0c; font-size: 1.5rem; letter-spacing: 3px; } .stars i { color: #ddd0b6; font-style: normal; }
 .code { display: flex; gap: 6px; } .code span { width: 52px; height: 60px; display: grid; place-items: center; background: var(--blue); color: #fff; border-radius: 6px; font: 700 2rem var(--serif); } .gwae h2 { font-size: 1.6rem; }
 .months { gap: 0; } .months li { padding: 12px 0; border-top: 1px solid var(--line); } .months li:first-child { border: 0; } .months li > div { display: flex; align-items: center; gap: 10px; } .months b { font-family: var(--serif); min-width: 42px; }
 .lv { display: flex; gap: 2px; } .lv i { width: 16px; height: 8px; border-radius: 2px; background: #e8dcc2; } .lv .on { background: var(--blue); }
-.score { font: 700 4rem/1 var(--serif); color: var(--red); } .score small { font-size: 1.2rem; }
+.mood { margin: 0; } .verse { letter-spacing: .12em; }
 .items { margin: 0; display: grid; gap: 14px; } .items dt { display: flex; justify-content: space-between; font-weight: 700; } .items dt span { font-weight: 400; color: var(--sub); } .items dd { margin: 0; } .items dd > i { display: block; height: 10px; background: #e8dcc2; border-radius: 4px; overflow: hidden; margin: 4px 0 6px; } .items dd > i b { display: block; height: 100%; background: var(--red); border-radius: 0 4px 4px 0; }
 .face { font-size: 4rem; line-height: 1.2; }
 .spread { display: grid; gap: 12px; justify-content: center; } .spread.n3 { grid-template-columns: repeat(3, minmax(0, 170px)); } .spread.n2 { grid-template-columns: repeat(2, minmax(0, 180px)); } .spread.n1 { grid-template-columns: minmax(0, 190px); }

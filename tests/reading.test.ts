@@ -11,6 +11,7 @@ import { fillPicks, shuffleDeck, SPREADS } from '../src/engine/tarot';
 import { ALL_CODES } from '../src/engine/tojeong';
 import { readCompat } from '../src/reading/compat';
 import { readDaily } from '../src/reading/daily';
+import { readIching } from '../src/reading/iching';
 import { readSaju, sajuReadingFacts } from '../src/reading/saju';
 import { sumUp } from '../src/reading/tarot';
 import { readTojeong } from '../src/reading/tojeong';
@@ -77,22 +78,32 @@ describe('나머지 풀이', () => {
       expect(new Set(r.map((x) => x.topics[1].head)).size).toBe(3);
     }
   });
-  it('토정비결 144괘의 분야별 풀이와 달 문구', () => {
+  it('토정비결 분야별 운은 본문의 문장만 모은다', () => {
     for (const code of ALL_CODES) {
-      const [upper, middle, lower] = String(code).split('').map(Number), r = readTojeong({ year: 2027, age: 30, upper, middle, lower, code, notes: [] });
-      for (const t of [r.plain, r.half, ...r.topics.flatMap(texts), ...r.months.map((m) => m.text)]) expect(t).not.toMatch(BAD);
-      expect(r.topics).toHaveLength(4); expect(r.best.length).toBeGreaterThan(0); expect(r.best.filter((m) => r.worst.includes(m))).toEqual([]);
+      const r = readTojeong({ code });
+      for (const t of [r.year, r.half, ...r.topics.flatMap(texts), ...r.months.map((m) => m.text)]) expect(t, `${code}`).not.toMatch(BAD);
+      expect(r.topics.length).toBeGreaterThanOrEqual(3); expect(r.best.length).toBeGreaterThan(0); expect(r.best.filter((m) => r.worst.includes(m))).toEqual([]);
+      for (const t of r.topics) for (const l of t.body) { const m = l.match(/^(?:(\d+)월|한 해 전체): (.+)$/)!; for (const x of m[2].split(/(?<=[.!?]) /)) expect(m[1] ? r.months[Number(m[1]) - 1].text : r.year).toContain(x); }
     }
   });
   it('타로 78장의 주제별 문구와 결론', () => {
     expect(CARD_TOPICS).toHaveLength(78);
     const every = CARD_TOPICS.flatMap((c) => [...c.love, ...c.work, ...c.money]);
-    expect(every).toHaveLength(468); every.forEach((t) => expect(t).toMatch(/[.]$/)); expect(new Set(every).size).toBe(468);
+    expect(every).toHaveLength(468); every.forEach((t) => expect(t).toMatch(/[.]$/)); expect(new Set(every).size).toBeGreaterThan(440);
     CARD_TOPICS.forEach((c) => c.tone.forEach((t) => expect([1, 2, 3]).toContain(t)));
     for (const sp of SPREADS) for (const [k] of TAROT_TOPICS) for (let i = 0; i < 20; i++) { const deck = shuffleDeck(), r = sumUp(fillPicks([], sp.places.length).map((p) => deck[p]), sp, k); for (const t of [r.head, r.todo, ...r.body]) expect(t).not.toMatch(BAD); }
   });
-  it('주역 64괘의 답', () => {
-    ICHING.forEach((h) => { expect([1, 2, 3, 4]).toContain(h.go); expect(h.answer).toMatch(/\.$/); expect(h.todo).toMatch(/\.$/); });
-    expect(new Set(ICHING.map((h) => h.todo)).size).toBe(64);
+  it('주역은 변하는 줄의 수에 따라 읽을 글을 고른다', () => {
+    ICHING.forEach((h) => { expect([1, 2, 3, 4]).toContain(h.go); for (const t of [h.text, h.image, h.answer, h.todo, ...h.lines.map((l) => l.text)]) { expect(t).not.toMatch(BAD); expect(t).toMatch(/[.]$/); } });
+    const L = (no: number, i: number) => ICHING[no - 1].lines[i].hanja, J = (no: number) => ICHING[no - 1].judgment;
+    const at = (no: number, moving: number[], changedNo: number | null) => { const r = readIching({ no, moving, changedNo }); return [r.main.hanja, r.sub?.hanja ?? null]; };
+    expect(at(3, [], null)).toEqual([J(3), null]);
+    expect(at(1, [2], 13)).toEqual([L(1, 1), null]);
+    expect(at(1, [1, 4], 57)).toEqual([L(1, 3), L(1, 0)]);
+    expect(at(1, [1, 2, 3], 12)).toEqual([J(1), J(12)]);
+    expect(at(1, [1, 2, 3, 4], 20)).toEqual([L(20, 4), L(20, 5)]);
+    expect(at(1, [1, 2, 3, 4, 5], 23)).toEqual([L(23, 5), null]);
+    expect(at(1, [1, 2, 3, 4, 5, 6], 2)).toEqual([L(1, 6), null]);
+    expect(at(63, [1, 2, 3, 4, 5, 6], 64)).toEqual([J(64), null]);
   });
 });

@@ -4,8 +4,9 @@ import { BirthForm, type BirthDraft } from '../components/BirthForm';
 import { Reading } from '../components/Reading';
 import { ElementBars, PillarTable } from '../components/SajuView';
 import { Level, monthNames, Months, Topics, Why } from '../components/Topics';
-import { Card, Notes, Segmented, ShareButton, Stars } from '../components/ui';
+import { Card, Notes, Segmented, ShareButton, Mood, moodWord } from '../components/ui';
 import { DAY_MASTER, ELEMENT_TEXT } from '../content/saju';
+import { SOURCE_NOTE } from '../content/source';
 import { todayYmd } from '../engine/birth';
 import { computeDaily, type Daily } from '../engine/daily';
 import { branchOf, BRANCHES, ELEMENTS, ELEMENT_NAME, gzFull, josa, stemOf, STEMS } from '../engine/ganji';
@@ -37,7 +38,7 @@ function SajuResult({ r, gender, onReset }: { r: Traced<Saju>; gender: 'male' | 
   return (
     <Reading flow={SAJU_FLOW} trace={r.trace} onReset={onReset}>
       <Card title="한눈에 보기"><dl className="brief">{x.summary.map((l) => <div key={l.label}><dt>{l.label}</dt><dd>{l.text}</dd></div>)}</dl><Notes list={s.notes} /></Card>
-      <Card title="주제별로 보기"><p className="hint">누르면 자세한 풀이가 펼쳐집니다.</p><Topics list={[x.person, ...x.topics]} open="person" /></Card>
+      <Card title="주제별로 보기"><p className="hint">누르면 자세한 풀이가 펼쳐집니다. {SOURCE_NOTE}</p><Topics list={[x.person, ...x.topics]} open="person" /></Card>
       <Card title="초년부터 말년까지">
         <Topics list={x.stages.map((t) => ({ key: t.key, title: `${t.name} (${t.ages})`, level: t.level, head: t.head, body: t.body, why: [t.why], now: t.now }))} open={x.stages.find((t) => t.now)?.key} />
         <details className="more"><summary>10년씩 나눠 자세히 보기</summary><Topics list={x.lucks.map((l) => ({ key: String(l.age), title: `${l.age}~${l.age + 9}세`, level: l.level, head: `${l.head}입니다.`, body: [l.body], why: [l.why], now: l.now }))} open={String(x.lucks.find((l) => l.now)?.age)} /></details>
@@ -76,13 +77,13 @@ export function TodayPage({ draft, setDraft }: PageProps) {
   return (
     <Reading flow={DAILY_FLOW} trace={r.daily.trace} onReset={() => setR(null)}>
       <Card title={`${d.date.month}월 ${d.date.day}일`} className="center">
-        <Stars n={d.score} /><p className="big-line">{t.head}</p><p>{t.body}</p>
+        <Mood n={d.score} /><p className="big-line">{t.head}</p><p>{t.body}</p>
         <Why><p>오늘은 {gzFull(d.gz)}일이고, 나에게는 {d.god}의 날입니다.</p><p>오늘의 아래 글자와 내가 태어난 날의 아래 글자는 {d.rel === '보통' ? '특별한 관계가 없습니다' : `${d.rel} 관계입니다`}.</p></Why>
       </Card>
       <Card title="분야별로 보기"><Topics list={t.topics} open="money" /></Card>
       <Card title="오늘의 할 일"><dl className="brief"><div><dt>해 볼 일</dt><dd>{t.dos}</dd></div><div><dt>피할 일</dt><dd>{t.dont}</dd></div></dl></Card>
       <AiPanel topic="오늘의 운세" facts={[...sajuFacts(r.saju), `오늘의 일진: ${gzFull(d.gz)}, 나에게 ${d.god}`, `내 일지 ${josa(BRANCHES[branchOf(r.saju.pillars.day)], '과/와')}의 관계: ${d.rel}`, `오늘 전체: ${t.head} ${t.body}`, ...t.topics.map(topicFact)]} />
-      <ShareButton text={`오늘의 운세 ${'★'.repeat(d.score)}\n${t.head} ${t.body}\n해 볼 일: ${t.dos}\n피할 일: ${t.dont}`} />
+      <ShareButton text={`오늘의 운세 (${moodWord(d.score)})\n${t.head} ${t.body}\n해 볼 일: ${t.dos}\n피할 일: ${t.dont}`} />
     </Reading>
   );
 }

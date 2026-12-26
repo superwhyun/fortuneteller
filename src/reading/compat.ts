@@ -24,6 +24,6 @@ export function readCompat(a: Saju, b: Saju, names: [string, string], c: Compat,
       { key: 'soothe', title: '화해하는 법', head: el[0] === el[1] ? '두 사람은 풀리는 방법이 비슷합니다.' : '두 사람은 풀리는 방법이 다릅니다.', body: el[0] === el[1] ? [`둘 다 이렇게 풀립니다: ${SOOTHE[el[0]]}`] : names.map((n, i) => `${n === '나' ? '내가' : josa(n, '이/가')} 서운해할 때: ${SOOTHE[el[i]]}`), why: names.map((n, i) => `${josa(n, '은/는')} ${ELEMENT_NAME[el[i]]} 기운의 날에 태어났습니다.`) },
       { key: 'life', title: '돈과 생활 습관', head: purse[0] === purse[1] ? `둘 다 ${PURSE[purse[0]]}입니다.` : '돈을 쓰는 방식이 서로 다릅니다.', body: [...(purse[0] === purse[1] ? [PURSE_SAME[purse[0]]] : [...names.map((n, i) => `${josa(n, '은/는')} ${PURSE[purse[i]]}입니다.`), PURSE_DIFF[kind]]), LIFE[c.dayRel]], why: ['두 사람의 사주에서 재물과 동료를 뜻하는 글자의 많고 적음을 견주었습니다.', day] },
     ],
-    next: NEXT[kind][c.total >= 78 ? 0 : c.total >= 62 ? 1 : 2],
+    next: NEXT[kind][Math.max(0, c.grade - 1)],
   };
 }

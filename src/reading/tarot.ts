@@ -1,4 +1,4 @@
-import { CARD_TOPICS, MAJOR_SAY, REVERSED_SAY, SUIT_SAY, SUM, type TarotTopic } from '../content/tarotTopics';
+import { CARD_TOPICS, MAJOR_SAY, SUIT_SAY, SUM, type TarotTopic } from '../content/tarotTopics';
 import { TAROT } from '../content/tarot';
 import type { DrawnCard, Spread } from '../engine/tarot';
 
@@ -22,7 +22,6 @@ export function sumUp(cards: DrawnCard[], spread: Spread, topic: TarotTopic): { 
     if (cards.filter((c) => TAROT[c.id].suit === 'major').length / n > 0.5) body.push(MAJOR_SAY);
     const suit = (['wand', 'cup', 'sword', 'coin'] as const).find((s) => cards.filter((c) => TAROT[c.id].suit === s).length / n >= 0.5);
     if (suit) body.push(SUIT_SAY[suit]);
-    if (cards.filter((c) => c.reversed).length / n > 0.6) body.push(REVERSED_SAY);
     const first = toneOf(cards[0]), last = toneOf(cards[n - 1]);
     if (spread.id === 'flow' || spread.id === 'horseshoe') body.push(last > first ? '지난날보다 앞으로가 더 나은 흐름입니다.' : last < first ? '앞으로 조심할 일이 늘 수 있으니 미리 대비하세요.' : '분위기가 크게 바뀌지 않으니, 바꾸고 싶다면 내가 먼저 움직여야 합니다.');
   }
