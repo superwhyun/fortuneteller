@@ -66,9 +66,9 @@ export function TarotPage() {
   return (
     <Reading flow={tarotFlow(spread.places)} trace={r.trace} onReset={again} resetLabel="다시 뽑기">
       <div className={`layout c${spread.cols} sp-${spread.id}`}>{cards.map((c) => <figure key={c.id} style={{ gridColumn: c.at[0], gridRow: c.at[1] }}><figcaption>{max > 1 && <b>{c.no}</b>} {c.name}</figcaption><TarotArt card={c.card} reversed={c.reversed} /></figure>)}</div>
-      <Card title="카드가 말하는 결론">{pickTopic}<p className="big-line">{sum.head}</p>{sum.body.map((b) => <p key={b}>{b}</p>)}<p className="todo"><b>해 볼 일</b> {sum.todo}</p></Card>
+      <Card title="카드가 말하는 결론">{pickTopic}<p className="big-line">{sum.head}</p>{sum.body.map((b) => <p key={b}>{b}</p>)}<p className="todo"><b>해 볼 일</b> {sum.todo}</p><p className="hint">이 결론과 해 볼 일은 책에 없는 내용으로, 뽑힌 카드들의 좋고 나쁨을 앱이 정리한 것입니다.</p></Card>
       {cards.map((c) => <Card key={c.id} title={<>{max > 1 && `${c.no}. `}{c.name} <small>{c.ask}</small></>}><p className="lead">{c.card.name} {c.reversed ? '역방향' : `정방향 · ${c.card.keyword}`}</p>{topic !== 'all' && <p><b>{topicText(c, topic)}</b></p>}<p>{cardText(c)}</p></Card>)}
-      <p className="hint center">카드의 뜻은 이 그림 체계를 만든 웨이트의 책(1910년)을 쉬운 말로 옮긴 것입니다.</p>
+      <p className="hint center">카드의 뜻은 이 그림 체계를 만든 웨이트의 책(1910년)을 쉬운 말로 옮긴 것입니다.{topic !== 'all' && ` 굵은 글씨의 ${topicName} 풀이는 그 뜻을 앱이 ${topicName}에 맞춰 풀어 쓴 것입니다.`}</p>
       {spread.id === 'choice' && <p className="hint center">AI에게 물어볼 때 A와 B가 무엇인지 적으면 더 알맞은 풀이를 받습니다.</p>}
       <AiPanel topic={`타로 ${spread.name}, 주제 ${topicName}`} facts={[`전체 결론: ${sum.head} ${sum.body.join(' ')}`, ...cards.map((c) => `${c.no}. ${c.name}(${c.ask}): ${c.card.name} ${c.reversed ? '역방향' : `정방향 (${c.card.keyword})`} - ${text(c)}`)]} />
       <ShareButton text={`타로 ${spread.name} (${topicName})\n${sum.head}\n\n${cards.map((c) => `${c.name}: ${c.card.name}${c.reversed ? ' (역방향)' : ''}\n${text(c)}`).join('\n\n')}`} />
@@ -84,7 +84,7 @@ export function IchingPage() {
   return (
     <Reading flow={ICHING_FLOW} trace={r.trace} onReset={() => setR(null)} resetLabel="다시 던지기">
       <div className={`spread ${b ? 'n2' : 'n1'}`}><figure><figcaption>지금</figcaption><HexagramArt lines={c.lines} moving={c.moving} label={`${a.name}괘`} /><p>{hexName(c.no)}</p></figure>{b && <figure><figcaption>나아갈 쪽</figcaption><HexagramArt lines={c.changedLines} label={`${b.name}괘`} /><p>{hexName(b.no)}</p></figure>}</div>
-      <Card title="물음에 대한 답" className="center"><p className="big-line">{GO_WORD[x.main.go]}</p><p>{x.answer}</p><p className="todo left"><b>해 볼 일</b> {x.todo}</p><Why><p>{x.rule} 송나라 학자 주희가 정리한 방법입니다.</p></Why></Card>
+      <Card title="물음에 대한 답" className="center"><p className="big-line">{GO_WORD[x.main.go]}</p><p>{x.answer}</p><p className="todo left"><b>해 볼 일</b> {x.todo}</p><p className="hint">큰 글씨의 답과 해 볼 일은 아래 원문의 뜻을 보고 앱이 정리한 것입니다.</p><Why><p>{x.rule} 송나라 학자 주희가 정리한 방법입니다.</p></Why></Card>
       <Card title={x.main.title}>{verse(x.main)}</Card>
       {x.sub && <Card title={x.sub.title}>{verse(x.sub)}</Card>}
       <Card title={<>{hexName(a.no)} <small>{a.mean}</small></>}>{x.main.hanja !== a.judgment && verse({ title: '', hanja: a.judgment, text: a.text, go: a.go })}<p className="verse" lang="zh-Hant">{a.imageHanja}</p><p>{a.image}</p><p className="hint">한문은 주역의 원문이고, 아래 글은 그 뜻을 쉬운 말로 옮긴 것입니다.</p></Card>
