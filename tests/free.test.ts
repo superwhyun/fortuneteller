@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GET, POST } from '../api/ask';
-import { askFree, freeStatus } from '../src/ai/free';
+import { DELETE, GET, POST } from '../api/ask';
+import { askFree, FREE_LIMIT, freeStatus, resetFree } from '../src/ai/free';
 
 const input = { topic: '타로', facts: ['지금: 별'], question: '이직할까요?' };
 const SSE = `data: ${JSON.stringify({ choices: [{ delta: { content: '차분히' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`;
@@ -11,6 +11,7 @@ const net = async (u: RequestInfo | URL, init: RequestInit = {}) => {
   if (!redisUp) return new Response('', { status: 500 });
   const c = JSON.parse(String(init.body)) as (string | number)[], n = (k: unknown) => db.get(String(k)) ?? 0;
   if (c[0] === 'MGET') return Response.json({ result: c.slice(1).map((k) => (db.has(String(k)) ? String(n(k)) : null)) });
+  if (c[0] === 'DEL') { db.delete(String(c[1])); return Response.json({ result: 1 }); }
   const [a, b] = [String(c[3]), String(c[4])];
   if (c.length === 5) { db.set(a, n(a) - 1); db.set(b, n(b) - 1); return Response.json({ result: 1 }); }
   if (n(a) >= Number(c[5])) return Response.json({ result: [0, n(a)] });
@@ -30,6 +31,17 @@ describe('무료 AI', () => {
     const r = await POST(req()); expect(r.status).toBe(429); expect((await r.json()).error.message).toContain('10번을 모두');
     expect(sent).toHaveLength(10); expect((await left()).left).toBe(0); expect((await POST(req('5.6.7.8'))).status).toBe(200);
   });
+  it('리셋하면 내 횟수만 처음으로 돌아가고 전체 횟수는 그대로다', async () => {
+    const del = (ip = '1.2.3.4', origin = 'https://site.test') => DELETE(new Request('https://site.test/api/ask', { method: 'DELETE', headers: { host: 'site.test', origin, 'x-forwarded-for': ip } }));
+    for (let i = 0; i < 10; i++) await POST(req());
+    await POST(req('5.6.7.8')); const all = [...db.keys()].find((k) => k.endsWith(':all'))!;
+    expect((await del('1.2.3.4', 'https://evil.test')).status).toBe(403); expect((await left()).left).toBe(0);
+    expect(await (await del()).json()).toMatchObject({ ready: true, left: 10, full: false });
+    expect((await left('5.6.7.8')).left).toBe(9); expect(db.get(all)).toBe(11); expect((await POST(req())).status).toBe(200);
+    db.set(all, 500); expect(await (await del()).json()).toMatchObject({ left: 0, full: true });
+    redisUp = false; expect((await del()).status).toBe(503); expect(await resetFree(async () => new Response('', { status: 503 }))).toBeNull();
+  });
+  it('안내한 횟수와 실제 제한이 같다', async () => { expect((await left()).limit).toBe(FREE_LIMIT); });
   it('사이트 전체 한도를 넘기지 않는다', async () => {
     await POST(req()); const all = [...db.keys()].find((k) => k.endsWith(':all'))!; db.set(all, 500);
     expect((await POST(req('9.9.9.9'))).status).toBe(429); expect(sent).toHaveLength(1); expect((await left('9.9.9.9')).left).toBe(0);

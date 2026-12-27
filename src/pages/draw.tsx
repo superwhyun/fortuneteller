@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { AiPanel } from '../ai/AiPanel';
 import { HexagramArt, TarotArt } from '../components/art';
+import { CoinToss } from '../components/CoinToss';
 import { Reading } from '../components/Reading';
 import { Why } from '../components/Topics';
 import { Card, Segmented, ShareButton } from '../components/ui';
@@ -78,11 +79,11 @@ export function TarotPage() {
 
 export function IchingPage() {
   const [r, setR] = useState<Traced<Cast> | null>(null);
-  if (!r) return <Card className="center"><p>묻고 싶은 일을 하나만 또렷이 떠올려 주세요.<br />같은 물음은 하루에 한 번이면 충분합니다.</p><button type="button" className="primary big" onClick={() => setR(castIching(hexName))}>동전 던지기</button></Card>;
+  if (!r) return <CoinToss onDone={(t) => setR(castIching(hexName, t))} />;
   const c = r.result, a = ICHING[c.no - 1], b = c.changedNo ? ICHING[c.changedNo - 1] : null, x = readIching(c);
   const verse = (p: Passage) => <><p className="verse" lang="zh-Hant">{p.hanja}</p><p>{p.text}</p></>;
   return (
-    <Reading flow={ICHING_FLOW} trace={r.trace} onReset={() => setR(null)} resetLabel="다시 던지기">
+    <Reading from={6} flow={ICHING_FLOW} trace={r.trace} onReset={() => setR(null)} resetLabel="다시 던지기">
       <div className={`spread ${b ? 'n2' : 'n1'}`}><figure><figcaption>지금</figcaption><HexagramArt lines={c.lines} moving={c.moving} label={`${a.name}괘`} /><p>{hexName(c.no)}</p></figure>{b && <figure><figcaption>나아갈 쪽</figcaption><HexagramArt lines={c.changedLines} label={`${b.name}괘`} /><p>{hexName(b.no)}</p></figure>}</div>
       <Card title="물음에 대한 답" className="center"><p className="big-line">{GO_WORD[x.main.go]}</p><p>{x.answer}</p><p className="todo left"><b>해 볼 일</b> {x.todo}</p><p className="hint">큰 글씨의 답과 해 볼 일은 아래 원문의 뜻을 보고 앱이 정리한 것입니다.</p><Why><p>{x.rule} 송나라 학자 주희가 정리한 방법입니다.</p></Why></Card>
       <Card title={x.main.title}>{verse(x.main)}</Card>

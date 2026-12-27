@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AiFields, say, useAiConfig } from '../ai/AiSettings';
 
-/** 첫 화면에서 여는 AI 설정. 고른 값은 모든 운세의 AI 풀이에 쓰인다. */
+/** 메뉴와 링크가 없는 AI 설정(#/settings). 집 안 서버에서만 열린다. 고른 값은 모든 운세의 AI 풀이에 쓰인다. */
 export function SettingsPage() {
   const [state, setState] = useState<{ kind: 'idle' | 'busy' | 'ok' | 'fail'; text: string }>({ kind: 'idle', text: '' });
   const ctl = useRef<AbortController | null>(null);

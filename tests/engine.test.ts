@@ -7,7 +7,7 @@ import { resolveDates, validateBirth, type Birth } from '../src/engine/birth';
 import { BRANCHES_H, dayGz, gzHanja, gzName, gzOf, hourGz, monthGz, STEMS_H, tenGod } from '../src/engine/ganji';
 import { computeSaju } from '../src/engine/saju';
 import { ALL_CODES, computeTojeong, iljinSu, taeseSu, wolgeonSu } from '../src/engine/tojeong';
-import { hexagramNo, castIching } from '../src/engine/iching';
+import { castIching, hexagramNo, lineOf } from '../src/engine/iching';
 import { moonLongitude } from '../src/engine/moon';
 import { computeAnimal, computeSign, SIGNS } from '../src/engine/zodiac';
 import { fillPicks, readPicks, shuffleDeck, SPREADS } from '../src/engine/tarot';
@@ -159,6 +159,13 @@ describe('뽑기', () => {
     for (let i = 0; i < 4000; i++) castIching(String).result.sums.forEach((s) => n[s]++);
     const p = (k: number) => n[k] / 24000;
     expect(p(6)).toBeCloseTo(0.125, 1); expect(p(7)).toBeCloseTo(0.375, 1); expect(p(8)).toBeCloseTo(0.375, 1); expect(p(9)).toBeCloseTo(0.125, 1);
+  });
+  it('던진 동전 그대로 아래에서부터 괘가 쌓인다', () => {
+    // 글자 면 둘에 뒷면 하나면 소양, 뒷면 둘에 글자 면 하나면 소음
+    expect([lineOf([2, 2, 3]), lineOf([3, 3, 2]), lineOf([2, 2, 2]), lineOf([3, 3, 3])]).toEqual([7, 8, 6, 9]);
+    const c = castIching(String, [[2, 2, 3], [3, 2, 2], [3, 3, 3], [2, 2, 2], [3, 3, 2], [2, 3, 3]]);
+    expect(c.result).toMatchObject({ sums: [7, 7, 9, 6, 8, 8], no: 11, moving: [3, 4], changedNo: 54 });
+    expect(c.trace[0].lines[0]).toBe('동전: 글자 면, 글자 면, 뒷면');
   });
   it('타로는 같은 카드가 두 번 나오지 않는다', () => {
     const seen = new Set<number>();

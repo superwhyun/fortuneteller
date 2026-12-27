@@ -22,16 +22,20 @@ export function hexagramNo(lines: boolean[]): number {
 }
 
 export interface Cast { sums: number[]; lines: boolean[]; moving: number[]; no: number; changedLines: boolean[]; changedNo: number | null }
-const LINE_NAME: Record<number, string> = { 6: '변하는 음', 7: '양', 8: '음', 9: '변하는 양' };
+export const LINE_NAME: Record<number, string> = { 6: '변하는 음', 7: '양', 8: '음', 9: '변하는 양' };
 
-export function castIching(nameOf: (no: number) => string, rng: Rng = cryptoRng): Traced<Cast> {
+/** 동전 세 개. 글자 면은 음(2), 뒷면은 양(3)이다. 한어대사전: "擲三錢而成二面一背，象徵少陽之爻" */
+export type Toss = number[];
+export const tossCoins = (rng: Rng = cryptoRng): Toss => [0, 1, 2].map(() => (rng(2) === 1 ? 3 : 2));
+export const lineOf = (t: Toss) => t[0] + t[1] + t[2];
+
+export function castIching(nameOf: (no: number) => string, tosses: Toss[] = Array.from({ length: 6 }, () => tossCoins())): Traced<Cast> {
   const trace: TraceStep[] = [];
   const sums: number[] = [];
-  for (let i = 0; i < 6; i++) {
-    const coins = [0, 1, 2].map(() => (rng(2) === 1 ? 3 : 2));
-    const sum = coins[0] + coins[1] + coins[2];
+  for (const [i, coins] of tosses.entries()) {
+    const sum = lineOf(coins);
     sums.push(sum);
-    trace.push({ id: `line${i + 1}`, lines: [`동전: ${coins.map((c) => (c === 3 ? '앞' : '뒤')).join(' ')}`, `아래에서 ${i + 1}번째 줄 → ${LINE_NAME[sum]}`], out: LINE_NAME[sum] });
+    trace.push({ id: `line${i + 1}`, lines: [`동전: ${coins.map((c) => (c === 3 ? '뒷면' : '글자 면')).join(', ')}`, `아래에서 ${i + 1}번째 줄 → ${LINE_NAME[sum]}`], out: LINE_NAME[sum] });
   }
   const lines = sums.map((s) => s % 2 === 1);
   const moving = sums.flatMap((s, i) => (s === 6 || s === 9 ? [i + 1] : []));

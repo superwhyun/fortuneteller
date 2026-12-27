@@ -16,7 +16,7 @@ const env = () => {
 type Env = NonNullable<ReturnType<typeof env>>;
 const json = (status: number, body: object) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const fail = (status: number, message: string) => json(status, { error: { message } });
-const NOT_READY = '무료 AI가 아직 준비되지 않았습니다. AI 설정에서 다른 AI를 골라 주세요.';
+const NOT_READY = '무료 AI를 지금은 쓸 수 없습니다. 잠시 뒤에 다시 시도해 주세요.';
 
 async function redis(e: Env, command: (string | number)[]): Promise<unknown> {
   const r = await fetch(e.url, { method: 'POST', headers: { authorization: `Bearer ${e.token}` }, body: JSON.stringify(command), signal: AbortSignal.timeout(5000) });
@@ -60,20 +60,33 @@ function parse(text: string): AiInput | null {
   return facts.join('').length > MAX_FACTS ? null : { topic, facts, question };
 }
 
-/** 오늘 남은 횟수 */
+/** 다른 사이트에서 부르지 못하게 한다 */
+function sameSite(req: Request): boolean {
+  try { return new URL(req.headers.get('origin') ?? '').host === req.headers.get('host'); } catch { return false; }
+}
+
+/** 오늘 남은 횟수. full: 사이트 전체 몫이 다 쓰여 리셋해도 물어볼 수 없다 */
 export async function GET(req: Request): Promise<Response> {
   const e = env();
-  if (!e) return json(200, { ready: false, left: 0, limit: PER_IP });
+  const off = { ready: false, left: 0, limit: PER_IP, full: false };
+  if (!e) return json(200, off);
   try {
     const t = today(req, e), [a, b] = (await redis(e, ['MGET', t.mine, t.all])) as (string | null)[];
-    return json(200, { ready: true, left: Math.max(0, Math.min(PER_IP - Number(a ?? 0), PER_DAY - Number(b ?? 0))), limit: PER_IP });
-  } catch { return json(200, { ready: false, left: 0, limit: PER_IP }); }
+    return json(200, { ready: true, left: Math.max(0, Math.min(PER_IP - Number(a ?? 0), PER_DAY - Number(b ?? 0))), limit: PER_IP, full: Number(b ?? 0) >= PER_DAY });
+  } catch { return json(200, off); }
+}
+
+/** 리셋권: 내 횟수를 처음으로 돌린다. 몇 번이든 되지만 사이트 전체 한도는 그대로라 요금은 늘지 않는다 */
+export async function DELETE(req: Request): Promise<Response> {
+  if (!sameSite(req)) return fail(403, '이 사이트 안에서만 쓸 수 있습니다.');
+  const e = env();
+  if (!e) return fail(503, NOT_READY);
+  try { await redis(e, ['DEL', today(req, e).mine]); } catch { return fail(503, NOT_READY); }
+  return GET(req);
 }
 
 export async function POST(req: Request): Promise<Response> {
-  let from = '';
-  try { from = new URL(req.headers.get('origin') ?? '').host; } catch { /* 아래에서 막는다 */ }
-  if (!from || from !== req.headers.get('host')) return fail(403, '이 사이트 안에서만 쓸 수 있습니다.');
+  if (!sameSite(req)) return fail(403, '이 사이트 안에서만 쓸 수 있습니다.');
   if (!/^application\/json\b/.test(req.headers.get('content-type') ?? '')) return fail(415, '잘못된 요청입니다.');
   const e = env();
   if (!e) return fail(503, NOT_READY);
@@ -85,8 +98,8 @@ export async function POST(req: Request): Promise<Response> {
   let used: number;
   try {
     const [ok, n] = (await redis(e, ['EVAL', TAKE, 2, t.mine, t.all, PER_IP, PER_DAY, t.ttl])) as [number, number];
-    if (ok === 0) return fail(429, `오늘 무료로 물어볼 수 있는 ${PER_IP}번을 모두 썼습니다. 자정이 지나면 다시 물어볼 수 있고, AI 설정에서 내 키를 넣으면 지금도 됩니다.`);
-    if (ok !== 1) return fail(429, '오늘 이 사이트의 무료 질문이 모두 쓰였습니다. 내일 다시 오시거나 AI 설정에서 내 키를 넣어 주세요.');
+    if (ok === 0) return fail(429, `오늘 무료로 물어볼 수 있는 ${PER_IP}번을 모두 썼습니다. 자정이 지나면 다시 물어볼 수 있습니다.`);
+    if (ok !== 1) return fail(429, '오늘 이 사이트의 무료 질문이 모두 쓰였습니다. 내일 다시 와 주세요.');
     used = n;
   } catch { return fail(503, NOT_READY); }  // 횟수를 셀 수 없으면 보내지 않는다
 

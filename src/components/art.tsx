@@ -3,6 +3,7 @@ import type { TarotCard } from '../content/tarot';
 export function HexagramArt({ lines, moving = [], label }: { lines: boolean[]; moving?: number[]; label: string }) {
   return (
     <svg className="hexagram" viewBox="0 0 120 112" role="img" aria-label={label}>
+      {Array.from({ length: 6 - lines.length }, (_, i) => <rect key={`e${i}`} className="nil" x="10" y={6 + i * 18} width="100" height="10" rx="2" />)}
       {lines.map((yang, i) => { const y = 96 - i * 18; const c = moving.includes(i + 1) ? 'mv' : ''; return yang ? <rect key={i} className={c} x="10" y={y} width="100" height="10" rx="2" /> : <g key={i} className={c}><rect x="10" y={y} width="43" height="10" rx="2" /><rect x="67" y={y} width="43" height="10" rx="2" /></g>; })}
     </svg>
   );

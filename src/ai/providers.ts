@@ -27,12 +27,15 @@ export async function loadLocalServers(fetcher: typeof fetch = (...a) => fetch(.
 
 export interface Settings { provider: ProviderId; models: Record<string, string>; server: string; url: string }
 export const DIRECT = 'direct';
+/** 화면에 링크를 두지 않으므로 여는 법을 함께 알린다 */
+const WHERE = 'AI 설정(주소 끝을 #/settings로 바꾸면 열립니다)';
 const STORE = 'fortune.ai', KEY = 'fortune.key.';
 /** https 화면에서는 브라우저가 같은 망의 http 모델 서버를 막는다 */
 export const isHttps = () => typeof location !== 'undefined' && location.protocol === 'https:';
 const fallback = (): Settings => ({ provider: isHttps() ? 'free' : 'local', models: {}, server: '', url: '' });
-/** 고른 서비스와 모델 이름만 기기에 남긴다. 키와 질문은 남기지 않는다. */
+/** 공개 사이트는 늘 무료 AI를 쓴다. 그 밖에서는 숨은 설정 화면(#/settings)에서 고른 것을 쓴다. 키와 질문은 기기에 남기지 않는다. */
 export function loadSettings(): Settings {
+  if (isHttps()) return fallback();
   try {
     const s = { ...fallback(), ...JSON.parse(localStorage.getItem(STORE) ?? '{}') };
     return PROVIDERS.some((p) => p.id === s.provider) ? s : fallback();
@@ -67,9 +70,9 @@ export async function resolve(signal: AbortSignal, fetcher: typeof fetch = (...a
   if (s.provider === 'free') return { settings: s, key: '', model: '' };
   if (s.provider !== 'local') {
     const key = loadKey(slotOf(s));
-    if (!key) throw new AiError(`${providerOf(s.provider).name} API 키가 없습니다. AI 설정에서 키를 넣어 주세요.`);
+    if (!key) throw new AiError(`${providerOf(s.provider).name} API 키가 없습니다. ${WHERE}에서 키를 넣어 주세요.`);
     const model = s.models[slotOf(s)] ?? providerOf(s.provider).model;
-    if (!model) throw new AiError('고른 모델이 없습니다. AI 설정에서 모델을 골라 주세요.');
+    if (!model) throw new AiError(`고른 모델이 없습니다. ${WHERE}에서 모델을 골라 주세요.`);
     return { settings: s, key, model };
   }
   let needsKey = false;
@@ -77,14 +80,14 @@ export async function resolve(signal: AbortSignal, fetcher: typeof fetch = (...a
     const l = await loadLocalServers(fetcher), hit = l.find((x) => x.id === s.server) ?? l[0];
     if (hit) { s = { ...s, server: hit.id }; needsKey = hit.needsKey; } else s = { ...s, server: DIRECT };
   }
-  if (s.server === DIRECT && !s.url.trim()) throw new AiError('쓸 AI가 정해지지 않았습니다. AI 설정에서 골라 주세요.');
+  if (s.server === DIRECT && !s.url.trim()) throw new AiError(`쓸 AI가 정해지지 않았습니다. ${WHERE}에서 골라 주세요.`);
   const key = loadKey(slotOf(s)), saved = s.models[slotOf(s)] ?? '';
-  if (needsKey && !key) throw new AiError('이 모델 서버는 키가 필요합니다. AI 설정에서 키를 넣어 주세요.');
+  if (needsKey && !key) throw new AiError(`이 모델 서버는 키가 필요합니다. ${WHERE}에서 키를 넣어 주세요.`);
   if (s.server === DIRECT && saved) return { settings: s, key, model: saved };
   const { listModels } = await import('./openai');
   const list = await listModels({ base: baseOf(s), key, local: true }, signal, fetcher);
   const model = list.includes(saved) ? saved : list[0];
-  if (!model) throw new AiError('모델 서버에 쓸 수 있는 모델이 없습니다. AI 설정에서 다른 서버를 골라 주세요.');
+  if (!model) throw new AiError(`모델 서버에 쓸 수 있는 모델이 없습니다. ${WHERE}에서 다른 서버를 골라 주세요.`);
   return { settings: s, key, model };
 }
 /** 화면에 보일 지금의 AI 이름 */

@@ -97,7 +97,7 @@ describe('설정대로 보내기', () => {
     vi.stubGlobal('location', { protocol: 'https:' }); expect((await go()).settings.provider).toBe('free');
   });
   it('빠진 것이 있으면 설정으로 안내한다', async () => {
-    await expect(go([])).rejects.toThrow('AI 설정에서 골라');
+    await expect(go([])).rejects.toThrow('#/settings');
     await expect(go([{ id: 's', name: 'S', needsKey: true }])).rejects.toThrow('키가 필요');
     saveSettings({ ...base, provider: 'openai' }); await expect(go()).rejects.toThrow('OpenAI API 키가 없습니다');
     saveKey('openai', 'k'); await expect(go()).rejects.toThrow('모델을 골라');

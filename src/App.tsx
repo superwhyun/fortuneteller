@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { FREE_LIMIT } from './ai/free';
+import { isHttps } from './ai/providers';
 import { loadDraft } from './components/BirthForm';
 import { CompatPage } from './pages/compat';
 import { IchingPage, TarotPage } from './pages/draw';
@@ -17,7 +19,8 @@ const PAGES: { path: string; seal: string; tone: string; title: string; desc: st
   { path: 'iching', seal: '易', tone: 'ink', title: '주역점', desc: '동전으로 얻는 64괘', Page: () => <IchingPage /> },
 ];
 const SETTINGS = { path: 'settings', title: 'AI 설정', Page: (_: PageProps) => <SettingsPage /> };
-const read = () => location.hash.replace(/^#\/?/, '');
+/** AI 설정은 메뉴에 없다. 집 안 서버(http)에서 모델을 바꿀 때만 주소를 직접 적어 연다 */
+const read = () => { const p = location.hash.replace(/^#\/?/, ''); return p === 'settings' && isHttps() ? '' : p; };
 
 export function App() {
   const [path, setPath] = useState(read);
@@ -41,7 +44,8 @@ export function App() {
         : <header className="hero"><h1 ref={h1} tabIndex={-1}>운세첩</h1><p>계산 과정까지 보여 드리는 운세</p></header>}
       <main>
         {setting && <SETTINGS.Page draft={draft} setDraft={setDraft} />}
-        {below ? <div key={below.path} hidden={setting}><below.Page draft={draft} setDraft={setDraft} /></div> : !setting && <nav aria-label="운세 고르기" className="menu">{PAGES.map((p) => <a key={p.path} href={`#/${p.path}`}><span className={`seal ${p.tone}`} aria-hidden="true">{p.seal}</span><span><b>{p.title}</b><small>{p.desc}</small></span></a>)}<a href="#/settings" className="setlink"><span><b>AI 설정</b><small>풀이에 쓸 AI와 모델 고르기</small></span></a></nav>}
+        {below ? <div key={below.path} hidden={setting}><below.Page draft={draft} setDraft={setDraft} /></div> : !setting && <nav aria-label="운세 고르기" className="menu">{PAGES.map((p) => <a key={p.path} href={`#/${p.path}`}><span className={`seal ${p.tone}`} aria-hidden="true">{p.seal}</span><span><b>{p.title}</b><small>{p.desc}</small></span></a>)}</nav>}
+        {!page && isHttps() && <p className="hint center freenote">운세를 본 뒤 AI에게 무료로 더 물어볼 수 있습니다.<br />한 IP에서 하루 {FREE_LIMIT}번까지입니다.</p>}
       </main>
       <footer>운세는 나를 돌아보는 재미있는 거울입니다. 중요한 결정은 사실과 전문가의 도움을 바탕으로 하세요.<br />생년월일은 이 기기 안에서만 계산합니다.</footer>
     </div>

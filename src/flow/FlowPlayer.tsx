@@ -45,10 +45,10 @@ function Node({ node, step, state, selected, onSelect }: { node: FlowNode; step:
 }
 
 /** 계산 기록을 순서도 위에서 한 단계씩 재생한다 */
-export function FlowPlayer({ flow, trace, onDone, doneLabel = '결과 보기' }: { flow: FlowNode[]; trace: TraceStep[]; onDone: () => void; doneLabel?: string }) {
+export function FlowPlayer({ flow, trace, onDone, doneLabel = '결과 보기', from = 0 }: { from?: number; flow: FlowNode[]; trace: TraceStep[]; onDone: () => void; doneLabel?: string }) {
   const still = useRef(reducedMotion()).current;
   const last = flow.length - 1;
-  const [cur, setCur] = useState(0);
+  const [cur, setCur] = useState(from);
   const [playing, setPlaying] = useState(!still);
   const [speed, setSpeed] = useState(1);
   const [picked, setPicked] = useState<number | null>(null);

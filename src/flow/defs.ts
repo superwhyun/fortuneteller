@@ -79,7 +79,7 @@ export const tarotFlow = (places: { name: string }[]): FlowNode[] => [
   n('end', 'result', '카드 읽기', '카드의 뜻을 자리에 맞춰 읽습니다.'),
 ];
 export const ICHING_FLOW: FlowNode[] = [
-  ...Array.from({ length: 6 }, (_, i) => n(i === 0 ? 'start' : 'step', `line${i + 1}`, `동전 던지기 ${i + 1}`, '동전 세 개의 앞뒤로 음과 양을 정하고, 한 줄씩 아래부터 쌓습니다.')),
+  ...Array.from({ length: 6 }, (_, i) => n(i === 0 ? 'start' : 'step', `line${i + 1}`, `동전 던지기 ${i + 1}`, '글자 면은 음, 뒷면은 양입니다. 동전 세 개로 음과 양을 정해 한 줄씩 아래부터 쌓습니다.')),
   n('step', 'hexagram', '괘 찾기', '세 줄씩 묶으면 팔괘 둘이 되고, 그 짝이 64괘 가운데 하나입니다.'),
   q('moving', '변하는 줄이 있나?', '줄을 뒤집음', '그대로', '세 동전이 모두 같은 면이면 기운이 꽉 차서 반대로 바뀝니다.'),
   n('end', 'result', '괘 읽기', '처음 괘는 지금을, 바뀐 괘는 나아갈 쪽을 보여 줍니다.'),
