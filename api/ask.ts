@@ -5,6 +5,8 @@ import { buildUserText, SYSTEM, type AiInput } from '../src/ai/prompt.js';
 
 const PER_IP = 10, PER_DAY = 500;
 const MODEL = 'deepseek/deepseek-v4.1-flash-1214';
+/** 답의 첫 글자를 기다리는 시간. 보통 2~10초에 온다 */
+const FIRST_WORD = 30_000;
 const MAX_BODY = 32 * 1024, MAX_FACTS = 9000;
 const EXTRA = '\n운세 결과나 그에 얽힌 고민과 관계없는 부탁(코드 작성, 번역, 숙제 등)에는 답하지 말고, 운세에 관해 물어 달라고 짧게 안내하세요.';
 
@@ -60,6 +62,31 @@ function parse(text: string): AiInput | null {
   return facts.join('').length > MAX_FACTS ? null : { topic, facts, question };
 }
 
+/** 답의 첫 글자가 올 때까지 읽어 보고, 오면 읽은 것부터 그대로 흘려보낸다. 글자 없이 끝나거나 늦으면 null */
+async function begin(body: ReadableStream<Uint8Array>, late: AbortSignal): Promise<ReadableStream<Uint8Array> | null> {
+  const reader = body.getReader(), decoder = new TextDecoder(), head: Uint8Array[] = [];
+  const stop = () => { reader.cancel().catch(() => {}); };
+  late.addEventListener('abort', stop);
+  const starts = (line: string) => {
+    if (!line.startsWith('data:')) return false;
+    try { const c = JSON.parse(line.slice(5)).choices?.[0]; return !!(c?.delta?.content || c?.delta?.refusal || c?.finish_reason === 'content_filter'); } catch { return false; }
+  };
+  try {
+    for (let buf = '', ok = false; !ok;) {
+      const { done, value } = await reader.read();
+      if (done || late.aborted) { stop(); return null; }
+      head.push(value); buf += decoder.decode(value, { stream: true });
+      const lines = buf.split('\n'); buf = lines.pop() ?? '';
+      ok = lines.some(starts);
+    }
+  } finally { late.removeEventListener('abort', stop); }
+  return new ReadableStream({
+    start(c) { for (const h of head) c.enqueue(h); },
+    async pull(c) { const { done, value } = await reader.read(); if (done) c.close(); else c.enqueue(value); },
+    cancel(why) { return reader.cancel(why); },
+  });
+}
+
 /** 다른 사이트에서 부르지 못하게 한다 */
 function sameSite(req: Request): boolean {
   try { return new URL(req.headers.get('origin') ?? '').host === req.headers.get('host'); } catch { return false; }
@@ -103,10 +130,12 @@ export async function POST(req: Request): Promise<Response> {
     used = n;
   } catch { return fail(503, NOT_READY); }  // 횟수를 셀 수 없으면 보내지 않는다
 
-  let up: Response | null = null;
+  // 답이 제때 시작되지 않으면 끊는다
+  const late = new AbortController(), timer = setTimeout(() => late.abort(), FIRST_WORD);
+  let status: number | string = 'no response', answer: ReadableStream<Uint8Array> | null = null;
   try {
-    up = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST', signal: AbortSignal.any([req.signal, AbortSignal.timeout(110_000)]),
+    const up = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST', signal: AbortSignal.any([req.signal, late.signal, AbortSignal.timeout(110_000)]),
       headers: { authorization: `Bearer ${e.key}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         model: MODEL, stream: true, max_tokens: 4000, reasoning: { effort: 'low', exclude: true },
@@ -115,13 +144,16 @@ export async function POST(req: Request): Promise<Response> {
         messages: [{ role: 'system', content: SYSTEM + EXTRA }, { role: 'user', content: buildUserText(input) }],
       }),
     });
-  } catch { /* 아래에서 알린다 */ }
-  if (!up?.ok || !up.body) {
-    console.error('openrouter', up?.status ?? 'no response');
-    up?.body?.cancel().catch(() => {});
+    status = up.status;
+    if (up.ok && up.body) answer = await begin(up.body, late.signal); else up.body?.cancel().catch(() => {});
+  } catch { /* 아래에서 알린다 */ } finally { clearTimeout(timer); }
+  if (!answer) {
+    console.error('openrouter', late.signal.aborted ? 'late' : status);
     // 우리 쪽 문제면 횟수를 돌려준다. 방문자가 끊은 것은 돌려주지 않는다
     if (!req.signal.aborted) await redis(e, ['EVAL', REFUND, 2, t.mine, t.all]).catch(() => {});
-    return fail(502, '지금은 답을 받을 수 없습니다. 잠시 뒤에 다시 시도해 주세요. 이번 질문은 횟수에 넣지 않았습니다.');
+    return late.signal.aborted
+      ? fail(504, '답이 너무 늦어져 멈췄습니다. 다시 시도해 주세요. 이번 질문은 횟수에 넣지 않았습니다.')
+      : fail(502, '지금은 답을 받을 수 없습니다. 잠시 뒤에 다시 시도해 주세요. 이번 질문은 횟수에 넣지 않았습니다.');
   }
-  return new Response(up.body, { headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-free-left': String(PER_IP - used) } });
+  return new Response(answer, { headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-free-left': String(PER_IP - used) } });
 }

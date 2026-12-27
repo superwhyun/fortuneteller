@@ -65,6 +65,21 @@ describe('무료 AI', () => {
     redisUp = false; sent = []; expect((await POST(req())).status).toBe(503); expect(sent).toHaveLength(0); expect((await left()).ready).toBe(false);
     vi.stubEnv('OPENROUTER_API_KEY', ''); expect((await POST(req())).status).toBe(503);
   });
+  it('답이 30초 안에 시작되지 않거나 빈 답이면 횟수를 돌려준다', async () => {
+    const enc = new TextEncoder(), line = (o: object) => enc.encode(`data: ${JSON.stringify(o)}\n\n`), word = (content: string) => line({ choices: [{ delta: { content } }] });
+    // 대기 신호와 빈 조각만 오고 멈춘 경우
+    let closed = false; upstream = () => new Response(new ReadableStream({ start(c) { c.enqueue(enc.encode(': PROCESSING\n\n')); c.enqueue(word('')); }, cancel() { closed = true; } }));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const p = POST(req()); await vi.waitFor(() => expect(sent).toHaveLength(1)); await vi.advanceTimersByTimeAsync(30_000);
+      const r = await p; expect(r.status).toBe(504); expect((await r.json()).error.message).toContain('횟수에 넣지 않았습니다'); expect(closed).toBe(true); expect((await left()).left).toBe(10);
+    } finally { vi.useRealTimers(); }
+    upstream = () => new Response(line({ error: { message: 'x' } })); expect((await POST(req())).status).toBe(502); expect((await left()).left).toBe(10);
+    // 조각이 줄 중간에서 끊겨 와도 처음부터 빠짐없이 전달한다
+    const all = `: PROCESSING\n\n${SSE}`, bytes = enc.encode(all);
+    upstream = () => new Response(new ReadableStream({ start(c) { for (let i = 0; i < bytes.length; i += 7) c.enqueue(bytes.slice(i, i + 7)); c.close(); } }));
+    expect(await (await POST(req())).text()).toBe(all); expect((await left()).left).toBe(9);
+  });
   it('화면은 답과 안내를 그대로 보여 준다', async () => {
     let t = ''; const go = (r: Response) => askFree(input, (d) => { t += d; }, new AbortController().signal, async () => r);
     await go(new Response(SSE)); expect(t).toBe('차분히');
