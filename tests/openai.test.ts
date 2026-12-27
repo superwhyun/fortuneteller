@@ -93,8 +93,8 @@ describe('설정대로 보내기', () => {
     saveSettings({ ...base, server: 'ds', models: { 'local.ds': 'old' } }); expect((await go()).model).toBe('old');
     saveSettings({ ...base, server: 'ds', models: { 'local.ds': 'gone' } }); expect((await go()).model).toBe('new');
   });
-  it('https 사이트에서는 로컬 대신 OpenRouter가 기본이다', async () => {
-    vi.stubGlobal('location', { protocol: 'https:' }); await expect(go([])).rejects.toThrow('OpenRouter API 키가 없습니다');
+  it('https 사이트에서는 로컬 대신 무료 AI가 기본이다', async () => {
+    vi.stubGlobal('location', { protocol: 'https:' }); expect((await go()).settings.provider).toBe('free');
   });
   it('빠진 것이 있으면 설정으로 안내한다', async () => {
     await expect(go([])).rejects.toThrow('AI 설정에서 골라');

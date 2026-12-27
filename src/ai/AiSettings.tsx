@@ -18,7 +18,7 @@ export function useAiConfig(onChange: () => void) {
   useEffect(() => () => lister.current?.abort(), []);
   const slot = slotOf(set), p = providerOf(set.provider), local = set.provider === 'local', direct = local && set.server === DIRECT;
   const model = set.models[slot] ?? p.model;
-  const needsKey = local ? !!servers?.find((s) => s.id === set.server)?.needsKey : true;
+  const needsKey = local ? !!servers?.find((s) => s.id === set.server)?.needsKey : set.provider !== 'free';
 
   const change = (patch: Partial<Settings>) => {
     const next = { ...set, ...patch };
@@ -75,7 +75,7 @@ export function AiFields({ ai, disabled }: { ai: ReturnType<typeof useAiConfig>;
         <fieldset className="aikey" disabled={disabled}>
           <legend>어떤 AI를 쓸까요?</legend>
           <label className="field"><span>AI 서비스</span>
-            <select value={set.provider} onChange={(e) => change({ provider: e.target.value as ProviderId })}>{PROVIDERS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+            <select value={set.provider} onChange={(e) => change({ provider: e.target.value as ProviderId })}>{PROVIDERS.filter((x) => x.id !== 'free' || isHttps() || set.provider === 'free').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
           </label>
           <p className="hint">{local && servers?.length === 0 && isHttps() ? '이 사이트는 https 주소라서 다른 장비의 http 모델 서버에는 연결할 수 없습니다. 이 기기에서 도는 모델(http://localhost:…)이나 https 주소만 됩니다.' : p.note}</p>
           {local && !!servers?.length && <label className="field"><span>모델 서버</span>
@@ -87,7 +87,7 @@ export function AiFields({ ai, disabled }: { ai: ReturnType<typeof useAiConfig>;
           {(needsKey || direct) && <label className="field"><span>{local ? `키${direct ? ' (필요한 서버만)' : ''}` : `${p.name} API 키`}</span>
             <input type="password" autoComplete="off" spellCheck={false} value={key} placeholder={p.keyHint} onChange={(e) => { typeKey(e.target.value); }} />
           </label>}
-          {set.provider !== 'claude' && <div className="model">
+          {set.provider !== 'claude' && set.provider !== 'free' && <div className="model">
             <label className="field"><span>모델</span>
               <input list={`${id}m`} autoComplete="off" spellCheck={false} value={model} placeholder={listing ? '모델 목록을 불러오는 중…' : '모델 이름을 고르거나 적으세요'} onChange={(e) => pick(e.target.value)} />
             </label>

@@ -1,12 +1,13 @@
 import type { AiInput } from './prompt';
 import { AiError } from './types';
 
-export type ProviderId = 'local' | 'openrouter' | 'vercel' | 'openai' | 'claude';
+export type ProviderId = 'free' | 'local' | 'openrouter' | 'vercel' | 'openai' | 'claude';
 export interface Provider { id: ProviderId; name: string; base: string; keyHint: string; model: string; note: string }
 const PAID = '요금은 키 주인의 계정에 청구됩니다.';
 export const PROVIDERS: Provider[] = [
+  { id: 'free', name: '무료 AI', base: '', keyHint: '', model: '', note: '키 없이 하루에 정해진 횟수만큼 물어볼 수 있습니다. 질문은 이 사이트의 서버와 OpenRouter를 거쳐 DeepSeek 모델을 운영하는 회사로 갑니다.' },
   { id: 'local', name: '로컬 모델', base: '', keyHint: '', model: '', note: '같은 망에 있는 모델 서버로만 보냅니다. 이용료가 없습니다.' },
-  { id: 'openrouter', name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', keyHint: 'sk-or-...', model: 'openrouter/auto', note: `질문은 OpenRouter를 거쳐 고른 모델의 회사로 갑니다. ${PAID}` },
+  { id: 'openrouter', name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', keyHint: 'sk-or-...', model: 'deepseek/deepseek-v4.1-flash-1214', note: `질문은 OpenRouter를 거쳐 고른 모델의 회사로 갑니다. ${PAID}` },
   { id: 'vercel', name: 'Vercel', base: 'https://ai-gateway.vercel.sh/v1', keyHint: 'AI Gateway 키', model: '', note: `질문은 Vercel AI Gateway를 거쳐 고른 모델의 회사로 갑니다. ${PAID}` },
   { id: 'openai', name: 'OpenAI', base: 'https://api.openai.com/v1', keyHint: 'sk-...', model: '', note: `질문은 OpenAI로 갑니다. ${PAID}` },
   { id: 'claude', name: 'Claude', base: '', keyHint: 'sk-ant-...', model: 'claude-opus-5-6', note: `질문은 Anthropic으로 가며 최대 30일 보관됩니다. ${PAID}` },
@@ -29,7 +30,7 @@ export const DIRECT = 'direct';
 const STORE = 'fortune.ai', KEY = 'fortune.key.';
 /** https 화면에서는 브라우저가 같은 망의 http 모델 서버를 막는다 */
 export const isHttps = () => typeof location !== 'undefined' && location.protocol === 'https:';
-const fallback = (): Settings => ({ provider: isHttps() ? 'openrouter' : 'local', models: {}, server: '', url: '' });
+const fallback = (): Settings => ({ provider: isHttps() ? 'free' : 'local', models: {}, server: '', url: '' });
 /** 고른 서비스와 모델 이름만 기기에 남긴다. 키와 질문은 남기지 않는다. */
 export function loadSettings(): Settings {
   try {
@@ -63,6 +64,7 @@ export function baseOf(s: Settings): string {
  */
 export async function resolve(signal: AbortSignal, fetcher: typeof fetch = (...a) => fetch(...a)): Promise<{ settings: Settings; key: string; model: string }> {
   let s = loadSettings();
+  if (s.provider === 'free') return { settings: s, key: '', model: '' };
   if (s.provider !== 'local') {
     const key = loadKey(slotOf(s));
     if (!key) throw new AiError(`${providerOf(s.provider).name} API 키가 없습니다. AI 설정에서 키를 넣어 주세요.`);
@@ -92,6 +94,7 @@ export function currentAi(): string {
 }
 
 export async function ask(input: AiInput, s: Settings, key: string, model: string, onText: (d: string) => void, signal: AbortSignal): Promise<void> {
+  if (s.provider === 'free') { const { askFree } = await import('./free'); return askFree(input, onText, signal); }
   if (s.provider !== 'local' && !key) throw new AiError('API 키를 먼저 넣어 주세요.');
   if (s.provider === 'claude') { const { askClaude } = await import('./claude'); return askClaude(input, key, onText, signal); }
   if (!model) throw new AiError('모델을 먼저 골라 주세요.');

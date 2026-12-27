@@ -22,11 +22,11 @@ export function SettingsPage() {
     <section className="card ai">
       <p>여기서 고른 AI가 모든 운세의 "AI에게 더 물어보기"에 쓰입니다. 고르면 바로 저장됩니다.</p>
       <AiFields ai={ai} disabled={busy} />
-      <div className="row">
+      {ai.set.provider !== 'free' && <div className="row">
         {busy ? <button type="button" onClick={reset}>중단</button> : <button type="button" className="primary" onClick={test}>연결 확인</button>}
         {ai.key && !busy && <button type="button" className="ghost" onClick={ai.clearKey}>키 지우기</button>}
-      </div>
-      <p className="hint" role="status">{busy ? '모델의 답을 기다리고 있습니다…' : state.kind === 'ok' ? state.text : '연결 확인은 짧은 질문을 한 번 보냅니다. 유료 서비스는 요금이 조금 들 수 있습니다.'}</p>
+      </div>}
+      <p className="hint" role="status">{ai.set.provider === 'free' ? '따로 넣을 것이 없습니다. 운세 결과에서 바로 물어보세요.' : busy ? '모델의 답을 기다리고 있습니다…' : state.kind === 'ok' ? state.text : '연결 확인은 짧은 질문을 한 번 보냅니다. 유료 서비스는 요금이 조금 들 수 있습니다.'}</p>
       {state.kind === 'fail' && <p className="error" role="alert">{state.text}</p>}
     </section>
   );

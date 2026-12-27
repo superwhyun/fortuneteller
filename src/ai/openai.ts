@@ -54,6 +54,10 @@ export async function askOpenAi(input: AiInput, e: Endpoint, onText: (delta: str
     method: 'POST', signal, headers: headers(e.key, true),
     body: JSON.stringify({ model: e.model, stream: true, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: buildUserText(input) }] }),
   }, e.local, fetcher);
+  return readAnswer(res, onText, signal);
+}
+/** 조각으로 오는 답을 읽는다 */
+export async function readAnswer(res: Response, onText: (delta: string) => void, signal: AbortSignal): Promise<void> {
   if (!res.body) throw new AiError('답을 받지 못했습니다. 다시 시도해 주세요.');
   let finish = '', got = false, ended = false;
   const onData = (data: string) => {
