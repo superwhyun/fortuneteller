@@ -23,7 +23,7 @@ export async function askFree(input: AiInput, onText: (d: string) => void, signa
   if (!res.ok) {
     let m: unknown;
     try { m = (await res.json())?.error?.message; } catch { /* 아래 말로 알린다 */ }
-    throw new AiError(typeof m === 'string' ? m : '무료 AI를 쓸 수 없습니다. 잠시 뒤에 다시 시도해 주세요.');
+    throw new AiError(typeof m === 'string' ? m : '지금은 물어볼 수 없습니다. 잠시 뒤에 다시 시도해 주세요.');
   }
   return readAnswer(res, onText, signal);
 }

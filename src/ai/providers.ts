@@ -90,12 +90,6 @@ export async function resolve(signal: AbortSignal, fetcher: typeof fetch = (...a
   if (!model) throw new AiError(`모델 서버에 쓸 수 있는 모델이 없습니다. ${WHERE}에서 다른 서버를 골라 주세요.`);
   return { settings: s, key, model };
 }
-/** 화면에 보일 지금의 AI 이름 */
-export function currentAi(): string {
-  const s = loadSettings(), p = providerOf(s.provider), m = s.models[slotOf(s)] || p.model;
-  return m ? `${p.name} · ${m}` : p.name;
-}
-
 export async function ask(input: AiInput, s: Settings, key: string, model: string, onText: (d: string) => void, signal: AbortSignal): Promise<void> {
   if (s.provider === 'free') { const { askFree } = await import('./free'); return askFree(input, onText, signal); }
   if (s.provider !== 'local' && !key) throw new AiError('API 키를 먼저 넣어 주세요.');

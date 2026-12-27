@@ -45,7 +45,7 @@ export function App() {
       <main>
         {setting && <SETTINGS.Page draft={draft} setDraft={setDraft} />}
         {below ? <div key={below.path} hidden={setting}><below.Page draft={draft} setDraft={setDraft} /></div> : !setting && <nav aria-label="운세 고르기" className="menu">{PAGES.map((p) => <a key={p.path} href={`#/${p.path}`}><span className={`seal ${p.tone}`} aria-hidden="true">{p.seal}</span><span><b>{p.title}</b><small>{p.desc}</small></span></a>)}</nav>}
-        {!page && isHttps() && <p className="hint center freenote">운세를 본 뒤 AI에게 무료로 더 물어볼 수 있습니다.<br />한 IP에서 하루 {FREE_LIMIT}번까지입니다.</p>}
+        {!page && isHttps() && <p className="hint center freenote">운세를 본 뒤 무료로 더 물어볼 수 있습니다.<br />한 IP에서 하루 {FREE_LIMIT}번까지입니다.</p>}
       </main>
       <footer>운세는 나를 돌아보는 재미있는 거울입니다. 중요한 결정은 사실과 전문가의 도움을 바탕으로 하세요.<br />생년월일은 이 기기 안에서만 계산합니다.</footer>
     </div>

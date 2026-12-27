@@ -25,7 +25,7 @@ describe('OpenAI 호환 호출', () => {
   });
   it('끊김, 거절, 오류를 알린다', async () => {
     await expect(run(() => stream(say('가', 'length')))).rejects.toThrow('중간에 끊겼습니다');
-    await expect(run(() => stream(say('', 'content_filter')))).rejects.toThrow('답하지 않았습니다');
+    await expect(run(() => stream(say('', 'content_filter')))).rejects.toThrow('답할 수 없습니다');
     await expect(run(() => stream(say('가')))).rejects.toThrow('연결이 끊겼습니다');
     await expect(run(() => stream('data: [DONE]\n\n'))).rejects.toThrow('빈 답');
     await expect(run(() => stream(say('가') + chunk({ error: { message: 'x' } })))).rejects.toThrow('만들다 멈췄습니다');

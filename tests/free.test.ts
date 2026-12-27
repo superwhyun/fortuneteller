@@ -68,7 +68,7 @@ describe('무료 AI', () => {
   it('화면은 답과 안내를 그대로 보여 준다', async () => {
     let t = ''; const go = (r: Response) => askFree(input, (d) => { t += d; }, new AbortController().signal, async () => r);
     await go(new Response(SSE)); expect(t).toBe('차분히');
-    await expect(go(Response.json({ error: { message: '다 썼습니다' } }, { status: 429 }))).rejects.toThrow('다 썼습니다'); await expect(go(new Response('<html>', { status: 404 }))).rejects.toThrow('무료 AI를 쓸 수 없습니다');
+    await expect(go(Response.json({ error: { message: '다 썼습니다' } }, { status: 429 }))).rejects.toThrow('다 썼습니다'); await expect(go(new Response('<html>', { status: 404 }))).rejects.toThrow('지금은 물어볼 수 없습니다');
     expect(await freeStatus(async () => new Response('', { status: 404 }))).toBeNull(); expect(await freeStatus(async () => Response.json({ ready: true, left: 3, limit: 10 }))).toMatchObject({ left: 3 });
   });
 });

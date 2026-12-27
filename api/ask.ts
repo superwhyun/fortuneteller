@@ -16,7 +16,7 @@ const env = () => {
 type Env = NonNullable<ReturnType<typeof env>>;
 const json = (status: number, body: object) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const fail = (status: number, message: string) => json(status, { error: { message } });
-const NOT_READY = '무료 AI를 지금은 쓸 수 없습니다. 잠시 뒤에 다시 시도해 주세요.';
+const NOT_READY = '지금은 물어볼 수 없습니다. 잠시 뒤에 다시 시도해 주세요.';
 
 async function redis(e: Env, command: (string | number)[]): Promise<unknown> {
   const r = await fetch(e.url, { method: 'POST', headers: { authorization: `Bearer ${e.token}` }, body: JSON.stringify(command), signal: AbortSignal.timeout(5000) });
@@ -121,7 +121,7 @@ export async function POST(req: Request): Promise<Response> {
     up?.body?.cancel().catch(() => {});
     // 우리 쪽 문제면 횟수를 돌려준다. 방문자가 끊은 것은 돌려주지 않는다
     if (!req.signal.aborted) await redis(e, ['EVAL', REFUND, 2, t.mine, t.all]).catch(() => {});
-    return fail(502, '무료 AI가 지금 답하지 못합니다. 잠시 뒤에 다시 시도해 주세요. 이번 질문은 횟수에 넣지 않았습니다.');
+    return fail(502, '지금은 답을 받을 수 없습니다. 잠시 뒤에 다시 시도해 주세요. 이번 질문은 횟수에 넣지 않았습니다.');
   }
   return new Response(up.body, { headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-free-left': String(PER_IP - used) } });
 }

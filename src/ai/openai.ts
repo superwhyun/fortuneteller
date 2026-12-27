@@ -26,7 +26,7 @@ async function call(url: string, init: RequestInit, local: boolean, fetcher: Fet
   if (s === 429) throw new AiError('사용 한도에 닿았습니다. 잠시 뒤에 다시 시도해 주세요.');
   if (s === 502 && local) throw new AiError('모델 서버가 꺼져 있거나 응답하지 않습니다. 다른 모델을 골라 보세요.');
   if (s === 400) throw new AiError(`요청이 받아들여지지 않았습니다. 다른 모델을 골라 보세요. ${await reason(res)}`.trim());
-  throw new AiError(`AI 서비스에 문제가 있습니다. 잠시 뒤에 다시 시도해 주세요. (오류 ${s})`);
+  throw new AiError(`답을 받는 데 문제가 있습니다. 잠시 뒤에 다시 시도해 주세요. (오류 ${s})`);
 }
 async function reason(res: Response): Promise<string> {
   try { const m = (await res.json())?.error?.message; return typeof m === 'string' ? `(${m.slice(0, 200)})` : ''; } catch { return ''; }
@@ -64,7 +64,7 @@ export async function readAnswer(res: Response, onText: (delta: string) => void,
     if (data === '[DONE]') { ended = true; return; }
     let j;
     try { j = JSON.parse(data); } catch { return; }
-    if (j.error) throw new AiError('AI 서비스가 답을 만들다 멈췄습니다. 다시 시도하거나 다른 모델을 골라 보세요.');
+    if (j.error) throw new AiError('답을 만들다 멈췄습니다. 다시 시도해 주세요.');
     const c = j.choices?.[0];
     if (!c) return;
     if (typeof c.delta?.content === 'string' && c.delta.content) { got = true; onText(c.delta.content); }
@@ -86,8 +86,8 @@ export async function readAnswer(res: Response, onText: (delta: string) => void,
     if (signal.aborted || x instanceof AiError) throw x;
     throw new AiError('답을 받다가 연결이 끊겼습니다. 다시 시도해 주세요.');
   } finally { reader.cancel().catch(() => {}); }
-  if (finish === 'content_filter') throw new AiError('AI가 이 질문에는 답하지 않았습니다. 고민을 다른 말로 적어 다시 시도해 보세요.');
+  if (finish === 'content_filter') throw new AiError('이 질문에는 답할 수 없습니다. 고민을 다른 말로 적어 다시 시도해 보세요.');
   if (finish === 'length') throw new AiError('답이 길어 중간에 끊겼습니다. 고민을 조금 좁혀서 다시 물어보세요.');
-  if (!got) throw new AiError('빈 답이 왔습니다. 다시 시도하거나 다른 모델을 골라 보세요.');
+  if (!got) throw new AiError('빈 답이 왔습니다. 다시 시도해 주세요.');
   if (!finish && !ended) throw new AiError('답을 받다가 연결이 끊겼습니다. 다시 시도해 주세요.');
 }
